@@ -30,6 +30,7 @@ import donaciones.storage.FotosRecepcion;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
+import logistica.grpc.ReingresarEntregaResponse;
 import logistica.grpc.ReportarEntregaResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -549,7 +550,9 @@ public class DonacionController {
     DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     model.put("donaciones", donacionesRepository.obtenerTodas().stream()
         // Las vencidas siguen en el depósito, marcadas: las marca a mano la administradora
-        .filter(d -> d.getEstado() == EstadoDonacion.EN_DEPOSITO || d.getEstado() == EstadoDonacion.VENCIDA)
+        // Las de entrega fallida esperan que la administradora las reingrese
+        .filter(d -> d.getEstado() == EstadoDonacion.EN_DEPOSITO || d.getEstado() == EstadoDonacion.VENCIDA
+            || d.getEstado() == EstadoDonacion.ENTREGA_FALLIDA)
         .filter(d -> subcategoria.isEmpty() || subcategoria.equals(d.getBien().getSubcategoria().name()))
         .filter(d -> vence.isEmpty() || d.getEstado() == EstadoDonacion.VENCIDA)
         .map(d -> Map.of(
@@ -564,7 +567,8 @@ public class DonacionController {
             "vencimiento", d.getEstado() == EstadoDonacion.VENCIDA ? "VENCIDA"
                 : d.getBien().getVencimiento() == null ? "NO_APLICA" : "",
             // Aviso hasta que la administradora la marque
-            "proximo", d.getEstado() != EstadoDonacion.VENCIDA && d.getBien().proximoAVencer()))
+            "proximo", d.getEstado() != EstadoDonacion.VENCIDA && d.getBien().proximoAVencer(),
+            "fallida", d.getEstado() == EstadoDonacion.ENTREGA_FALLIDA))
         .toList());
     model.put("categorias", Arrays.stream(Categoria.values())
         .map(c -> Map.of(
@@ -947,5 +951,12 @@ public class DonacionController {
     model.put("donacion", donacionParaVista(donacion, "entidad"));
     model.put("puedeInformar", donacion.getEstado() == EstadoDonacion.EN_TRASLADO);
     return model;
+  }
+
+  // La administradora revisó la entrega no recibida: logística la deja Pendiente y avisa En depósito por gRPC
+  public void reingresarADeposito(Context ctx) {
+    ReingresarEntregaResponse response = logisticaGrpcClient.reingresarEntrega(Long.parseLong(ctx.pathParam("id")));
+    ctx.sessionAttribute("aviso", response.getMensaje());
+    ctx.redirect("/admin/donaciones");
   }
 }
