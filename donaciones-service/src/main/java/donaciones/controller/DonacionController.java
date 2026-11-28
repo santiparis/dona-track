@@ -158,6 +158,7 @@ public class DonacionController {
   }
 
   // Logistica informa el nuevo estado; datosAdicionales depende del estado (patente o motivo)
+  // El switch traduce el estado que manda logística al aviso del evento: ver justificaciones de la E4
   private void cambiarEstado(Donacion donacion, DonacionPatchDTO dto) {
     switch (EstadoDonacion.valueOf(dto.estado())) {
       case EN_TRASLADO -> this.marcarEnTraslado(donacion);
