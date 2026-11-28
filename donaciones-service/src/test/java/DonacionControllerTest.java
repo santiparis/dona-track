@@ -1,9 +1,11 @@
 import donaciones.controller.DonacionController;
+import donaciones.controller.DonacionDepositoDTO;
 import donaciones.controller.Notificador;
 import donaciones.domain.Bien;
 import donaciones.domain.Categoria;
 import donaciones.domain.Donacion;
 import donaciones.domain.EntidadBeneficiaria;
+import donaciones.domain.EstadoBien;
 import donaciones.domain.EstadoDonacion;
 import donaciones.domain.Subcategoria;
 import donaciones.domain.donante.PersonaHumana;
@@ -25,8 +27,8 @@ import io.github.flbulgarelli.jpa.extras.test.SimplePersistenceTest;
 import logistica.grpc.ReingresarEntregaResponse;
 import org.mockito.ArgumentCaptor;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -164,7 +166,6 @@ class DonacionControllerTest implements SimplePersistenceTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void elDepositoMuestraLasDonacionesConEntregaFallidaParaReingresarlas() {
         PersonaHumana donante = guardarDonante();
         EntidadBeneficiaria entidad = new EntidadBeneficiaria("Comedor", "Calle 1", "123", List.of());
@@ -174,10 +175,8 @@ class DonacionControllerTest implements SimplePersistenceTest {
         donacion.cambiarEstado(EstadoDonacion.ENTREGA_FALLIDA, "Tocamos timbre pero nadie respondió");
         donacionesRepository.guardar(donacion);
 
-        List<Map<String, Object>> donaciones = (List<Map<String, Object>>) controller.deposito(ctx).get("donaciones");
-
-        assertEquals(1, donaciones.size());
-        assertEquals(true, donaciones.get(0).get("fallida"));
+        assertEquals(List.of(donacion), donacionesRepository.enDeposito(List.of(Subcategoria.values()), false));
+        assertTrue(new DonacionDepositoDTO(donacion).isFallida());
     }
 
     @Test
@@ -191,5 +190,38 @@ class DonacionControllerTest implements SimplePersistenceTest {
         verify(logisticaGrpcClient).reingresarEntrega(7L);
         verify(ctx).sessionAttribute("aviso", "Entrega de la donación 7 reingresada al depósito");
         verify(ctx).redirect("/admin/donaciones");
+    }
+
+    @Test
+    void unaCargaConVariosBienesGeneraUnaDonacionPorSubcategoria() {
+        PersonaHumana donante = guardarDonante();
+
+        controller.crearDonacion(new DonacionRequestDTO(donante.getId(), "Donación de la planta de pastas", List.of(
+                new BienDTO(false, false, "FIDEOS", 100, "Paquetes de fideos", null, null, null),
+                new BienDTO(false, true, "LECHE", 50, "Tetra-packs de leche", null, "2027-01-01", null),
+                new BienDTO(true, false, "SILLAS", 6, "Sillas de madera", "USADO", null, null))));
+
+        List<Donacion> donaciones = donacionesRepository.obtenerTodas();
+        assertEquals(3, donaciones.size());
+        assertEquals(Subcategoria.FIDEOS, donaciones.get(0).getBien().getSubcategoria());
+        assertEquals(100, donaciones.get(0).getBien().getCantidad());
+        assertEquals(Subcategoria.LECHE, donaciones.get(1).getBien().getSubcategoria());
+        assertEquals(LocalDate.of(2027, 1, 1), donaciones.get(1).getBien().getVencimiento());
+        assertEquals(Subcategoria.SILLAS, donaciones.get(2).getBien().getSubcategoria());
+        assertEquals(EstadoBien.USADO, donaciones.get(2).getBien().getEstado());
+    }
+
+    @Test
+    void dosBienesPerecederosConDistintoVencimientoGeneranDosDonaciones() {
+        PersonaHumana donante = guardarDonante();
+
+        controller.crearDonacion(new DonacionRequestDTO(donante.getId(), "Leche", List.of(
+                new BienDTO(false, true, "LECHE", 20, "Leche entera", null, "2027-01-01", null),
+                new BienDTO(false, true, "LECHE", 30, "Leche entera", null, "2027-02-01", null))));
+
+        List<Donacion> donaciones = donacionesRepository.obtenerTodas();
+        assertEquals(2, donaciones.size());
+        assertEquals(LocalDate.of(2027, 1, 1), donaciones.get(0).getBien().getVencimiento());
+        assertEquals(LocalDate.of(2027, 2, 1), donaciones.get(1).getBien().getVencimiento());
     }
 }
