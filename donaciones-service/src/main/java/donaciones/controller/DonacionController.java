@@ -680,8 +680,6 @@ public class DonacionController {
   public void confirmarRecepcion(Context ctx) {
     TransaccionPorRequest.iniciarSiEsNecesario();
     Donacion donacion = donacionDeLaEntidad(ctx);
-    // Serializa confirmaciones de la misma donación, incluso con dos pestañas.
-    donacionesRepository.entityManager().refresh(donacion, javax.persistence.LockModeType.PESSIMISTIC_WRITE);
     if (!perteneceAEntidad(donacion, ctx.sessionAttribute(SesionUsuario.USUARIO_ID))) throw new NotFoundResponse();
     if (donacion.getEstado() != EstadoDonacion.EN_TRASLADO) {
       errorRecepcion(ctx, 409, "Solo podés confirmar donaciones en traslado.");
@@ -719,7 +717,7 @@ public class DonacionController {
         fotosRecepcion.guardar(foto);
         donacion.agregarFotoRecepcion(foto.id(), foto.tipo());
       }
-      // El estado lo cambia logística (como en No la recibí); se le avisa después del commit para no quedar trabados con el lock
+      // El estado lo cambia logística (como en No la recibí); se le avisa después del commit
       Long donacionId = donacion.getId();
       List<FotosRecepcion.Foto> fotosConfirmadas = fotos;
       String comentario = ctx.formParam("comentario");
