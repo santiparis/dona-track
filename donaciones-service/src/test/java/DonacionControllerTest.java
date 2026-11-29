@@ -10,6 +10,8 @@ import donaciones.domain.EstadoDonacion;
 import donaciones.domain.Subcategoria;
 import donaciones.domain.donante.PersonaHumana;
 import donaciones.domain.donante.RepositorioPersonas;
+import donaciones.domain.donante.Rol;
+import donaciones.domain.donante.Usuario;
 import donaciones.domain.notificacion.ContactoPorSMS;
 import donaciones.dto.BienDTO;
 import donaciones.dto.DonacionPatchDTO;
@@ -19,6 +21,7 @@ import donaciones.grpc.LogisticaGrpcClient;
 import donaciones.repository.DonacionRepository;
 import donaciones.repository.EntidadBeneficiariaRepository;
 import donaciones.repository.PersonasAdministradorasRepository;
+import donaciones.web.SesionUsuario;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -309,5 +312,48 @@ class DonacionControllerTest implements SimplePersistenceTest {
         controller.eliminar(ctx);
 
         verify(ctx).status(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void elDonanteFiltraSusDonacionesPorEstado() {
+        PersonaHumana donante = guardarDonanteConCuenta();
+        donacionesRepository.guardar(new Donacion(donante, new Bien(Subcategoria.FIDEOS, 5, "kg", "Fideos", null, null, null)));
+        Donacion vencida = new Donacion(donante, new Bien(Subcategoria.LECHE, 10, "litros", "Leche", null, null, LocalDate.of(2026, 11, 1)));
+        vencida.cambiarEstado(EstadoDonacion.VENCIDA, null);
+        donacionesRepository.guardar(vencida);
+        iniciarSesionComo(donante);
+        when(ctx.queryParam("estado")).thenReturn("VENCIDA");
+
+        assertEquals(1, controller.misDonaciones(ctx).get("total"));
+    }
+
+    @Test
+    void elDonanteFiltraSusDonacionesPorCategoriaYSubcategoria() {
+        PersonaHumana donante = guardarDonanteConCuenta();
+        donacionesRepository.guardar(new Donacion(donante, new Bien(Subcategoria.FIDEOS, 5, "kg", "Fideos", null, null, null)));
+        donacionesRepository.guardar(new Donacion(donante, new Bien(Subcategoria.ARROZ, 3, "kg", "Arroz", null, null, null)));
+        donacionesRepository.guardar(new Donacion(donante, new Bien(Subcategoria.SILLAS, 6, "unidades", "Sillas", null, EstadoBien.USADO, null)));
+        iniciarSesionComo(donante);
+        when(ctx.queryParam("categoria")).thenReturn("ALIMENTOS");
+
+        assertEquals(2, controller.misDonaciones(ctx).get("total"));
+
+        when(ctx.queryParams("subcategoria")).thenReturn(List.of("ARROZ"));
+
+        assertEquals(1, controller.misDonaciones(ctx).get("total"));
+    }
+
+    private PersonaHumana guardarDonanteConCuenta() {
+        ContactoPorSMS contacto = new ContactoPorSMS("111");
+        PersonaHumana donante = new PersonaHumana("Ana", "Perez", 35, null, "30123456", null, "Calle 123",
+                List.of(contacto), contacto, new Usuario("ana@mail.com", "clave-segura", Rol.DONANTE));
+        personasRepository.agregar(donante);
+        return donante;
+    }
+
+    // Sin filtros: lo que no se elige en la pantalla llega vacío
+    private void iniciarSesionComo(PersonaHumana donante) {
+        when(ctx.sessionAttribute(SesionUsuario.USUARIO_ID)).thenReturn(donante.getUsuario().getId());
+        when(ctx.queryParams("subcategoria")).thenReturn(List.of());
     }
 }
