@@ -21,6 +21,7 @@ import donaciones.repository.EntidadBeneficiariaRepository;
 import donaciones.repository.PersonasAdministradorasRepository;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.NotFoundResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import io.github.flbulgarelli.jpa.extras.test.SimplePersistenceTest;
@@ -223,5 +224,28 @@ class DonacionControllerTest implements SimplePersistenceTest {
         assertEquals(2, donaciones.size());
         assertEquals(LocalDate.of(2027, 1, 1), donaciones.get(0).getBien().getVencimiento());
         assertEquals(LocalDate.of(2027, 2, 1), donaciones.get(1).getBien().getVencimiento());
+    }
+
+    @Test
+    void marcarVencidaPasaLaDonacionAVencidaYVuelveAlDeposito() {
+        PersonaHumana donante = guardarDonante();
+        Donacion donacion = new Donacion(donante,
+                new Bien(Subcategoria.LECHE, 10, "litros", "Leche entera", null, null, LocalDate.of(2026, 11, 1)));
+        donacionesRepository.guardar(donacion);
+        when(ctx.pathParam("id")).thenReturn(donacion.getId().toString());
+
+        controller.marcarVencida(ctx);
+
+        assertEquals(EstadoDonacion.VENCIDA, donacion.getEstado());
+        verify(ctx).sessionAttribute("aviso",
+                "La donación #" + donacion.getId() + " (Leche · 10 litros) se marcó como vencida.");
+        verify(ctx).redirect("/admin/donaciones");
+    }
+
+    @Test
+    void marcarVencidaUnaDonacionInexistenteDevuelveNotFound() {
+        when(ctx.pathParam("id")).thenReturn("404");
+
+        assertThrows(NotFoundResponse.class, () -> controller.marcarVencida(ctx));
     }
 }
