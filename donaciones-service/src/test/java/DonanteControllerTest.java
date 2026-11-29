@@ -1,5 +1,6 @@
 import donaciones.controller.DonanteController;
 import donaciones.controller.Notificador;
+import donaciones.domain.donante.Persona;
 import donaciones.domain.donante.PersonaHumana;
 import donaciones.domain.notificacion.ContactoPorSMS;
 import donaciones.dto.DonanteRequestDTO;
@@ -80,5 +81,45 @@ public class DonanteControllerTest implements SimplePersistenceTest {
         assertEquals("30123456", dto.documento());
         assertEquals("HUMANA", dto.tipo());
         assertEquals(1, dto.contactos().size());
+    }
+
+    @Test
+    void laAdministradoraRegistraUnDonanteYLeEnviaLaBienvenida() {
+        Notificador notificador = mock(Notificador.class);
+        DonanteController controllerConAvisos = new DonanteController(personasRepository, notificador);
+        completarFormularioDeArcosPlateados();
+
+        controllerConAvisos.registrarDonante(ctx);
+
+        assertEquals(1, personasRepository.obtenerTodas().size());
+        Persona donante = personasRepository.obtenerTodas().get(0);
+        assertEquals("Arcos Plateados S.A.", donante.getNombre());
+        verify(notificador).bienvenida(donante, "password_provisoria");
+        verify(ctx).sessionAttribute("aviso", "Donante registrado. Le enviamos el mail de bienvenida.");
+        verify(ctx).redirect("/admin/donantes/nuevo");
+    }
+
+    @Test
+    void registrarUnDonanteConUnCorreoYaUsadoVuelveAlFormularioConElError() {
+        Notificador notificador = mock(Notificador.class);
+        DonanteController controllerConAvisos = new DonanteController(personasRepository, notificador);
+        completarFormularioDeArcosPlateados();
+        controllerConAvisos.registrarDonante(ctx);
+
+        controllerConAvisos.registrarDonante(ctx);
+
+        assertEquals(1, personasRepository.obtenerTodas().size());
+        verify(ctx).status(HttpStatus.CONFLICT);
+    }
+
+    private void completarFormularioDeArcosPlateados() {
+        when(ctx.formParam("tipo")).thenReturn("JURIDICA");
+        when(ctx.formParam("documento")).thenReturn("30-12345678-9");
+        when(ctx.formParam("razonSocial")).thenReturn("Arcos Plateados S.A.");
+        when(ctx.formParam("tipoJuridica")).thenReturn("EMPRESA");
+        when(ctx.formParam("rubro")).thenReturn("Muebles");
+        when(ctx.formParam("email")).thenReturn("contacto@arcosplateados.com");
+        when(ctx.formParam("telefono")).thenReturn("");
+        when(ctx.formParam("medio")).thenReturn("EMAIL");
     }
 }
