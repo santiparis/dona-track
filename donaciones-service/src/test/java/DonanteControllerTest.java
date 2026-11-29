@@ -1,5 +1,6 @@
 import donaciones.controller.DonanteController;
 import donaciones.controller.Notificador;
+import donaciones.domain.cargaCSV.ResultadoImportacion;
 import donaciones.domain.donante.Persona;
 import donaciones.domain.donante.PersonaHumana;
 import donaciones.domain.notificacion.ContactoPorSMS;
@@ -8,11 +9,14 @@ import donaciones.dto.DonanteResponseDTO;
 import donaciones.domain.donante.RepositorioPersonas;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.UploadedFile;
+import jakarta.servlet.http.Part;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import io.github.flbulgarelli.jpa.extras.test.SimplePersistenceTest;
 import org.mockito.ArgumentCaptor;
 
+import java.io.IOException;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -121,5 +125,35 @@ public class DonanteControllerTest implements SimplePersistenceTest {
         when(ctx.formParam("email")).thenReturn("contacto@arcosplateados.com");
         when(ctx.formParam("telefono")).thenReturn("");
         when(ctx.formParam("medio")).thenReturn("EMAIL");
+    }
+
+    @Test
+    void importarUnCsvCreaLosDonantesYMuestraElResultado() throws IOException {
+        UploadedFile archivo = archivoSubido("donantes_solo_persona_humana.csv");
+        when(ctx.uploadedFile("archivo")).thenReturn(archivo);
+
+        controller.importar(ctx);
+
+        assertEquals(6, personasRepository.obtenerTodas().size());
+        verify(ctx).sessionAttribute("resultadoImportacion", new ResultadoImportacion(6, 6, 0));
+        verify(ctx).redirect("/admin/importacion", HttpStatus.SEE_OTHER);
+    }
+
+    @Test
+    void importarUnCsvConFormatoInvalidoNoImportaNingunDonante() throws IOException {
+        UploadedFile archivo = archivoSubido("donantes_invalidos.csv");
+        when(ctx.uploadedFile("archivo")).thenReturn(archivo);
+
+        controller.importar(ctx);
+
+        assertTrue(personasRepository.obtenerTodas().isEmpty());
+        verify(ctx).status(400);
+    }
+
+    // El archivo que llega del formulario: Javalin lo arma con el Part de la request
+    private UploadedFile archivoSubido(String recurso) throws IOException {
+        Part part = mock(Part.class);
+        when(part.getInputStream()).thenReturn(getClass().getClassLoader().getResourceAsStream(recurso));
+        return new UploadedFile(part);
     }
 }
