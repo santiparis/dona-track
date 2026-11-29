@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -587,7 +588,7 @@ public class DonacionController {
     model.put("seccion", "donaciones");
 
     List<Donacion> propias = donacionesRepository.buscarPorUsuarioDonante(ctx.sessionAttribute(SesionUsuario.USUARIO_ID));
-    List<Map<String, String>> donaciones = propias.stream()
+    List<Map<String, Object>> donaciones = propias.stream()
         .map(d -> donacionParaVista(d, "donante"))
         .filter(d -> estado.isEmpty() || estado.equals(d.get("estado")))
         .filter(d -> categoria.isEmpty() || categoria.equals(d.get("categoria")))
@@ -809,8 +810,19 @@ public class DonacionController {
     return PREFIJO_FOTO_BLOB + foto.id() + ":" + foto.tipo();
   }
 
-  static boolean esFotoBlob(String referencia) {
+  private static boolean esFotoBlob(String referencia) {
     return referencia != null && referencia.startsWith(PREFIJO_FOTO_BLOB);
+  }
+
+  static Map<String, Object> fotoBienParaVista(Donacion donacion, String rol) {
+    String referencia = Objects.toString(donacion.getBien().getFoto(), "").strip();
+    if (esFotoBlob(referencia)) {
+      return Map.of("url", "/" + rol + "/donaciones/" + donacion.getId() + "/foto-bien", "ampliable", true);
+    }
+    // Las referencias antiguas se siguen mostrando. Solo las URLs HTTP(S) se abren como enlaces.
+    String urlNormalizada = referencia.toLowerCase(Locale.ROOT);
+    boolean ampliable = urlNormalizada.startsWith("https://") || urlNormalizada.startsWith("http://");
+    return Map.of("url", referencia, "ampliable", ampliable);
   }
 
   private static String idFotoBlob(String referencia) {
@@ -884,22 +896,19 @@ public class DonacionController {
     }
   }
 
-  private Map<String, String> donacionParaVista(Donacion donacion, String rol) {
+  private Map<String, Object> donacionParaVista(Donacion donacion, String rol) {
     Bien bien = donacion.getBien();
-    Map<String, String> fila = new HashMap<>();
+    Map<String, Object> fila = new HashMap<>();
     fila.put("id", donacion.getId().toString());
     fila.put("bien", bien.getSubcategoria().nombre());
     fila.put("cantidad", (bien.getCantidad() + " " + Objects.toString(bien.getUnidad(), "")).trim());
-    fila.put("fecha", donacion.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+    String fecha = donacion.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    fila.put("fecha", fecha);
     fila.put("actualizado", donacion.getHistorialEstados().stream()
         .map(RegistroCambioEstado::fecha).filter(Objects::nonNull).max(java.time.LocalDateTime::compareTo)
-        .map(fecha -> fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))).orElse(fila.get("fecha")));
+        .map(cambio -> cambio.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))).orElse(fecha));
     fila.put("estado", donacion.getEstado().name());
-    if (bien.getFoto() != null) {
-      fila.put("fotoBienUrl", esFotoBlob(bien.getFoto())
-          ? "/" + rol + "/donaciones/" + donacion.getId() + "/foto-bien"
-          : bien.getFoto());
-    }
+    fila.put("fotoBien", fotoBienParaVista(donacion, rol));
     if (!donacion.getFotosRecepcion().isEmpty()) fila.put("tieneFotos", "true");
     fila.put("estadoTexto", textoEstado(donacion.getEstado()));
     fila.put("categoria", bien.getSubcategoria().getCategoria().name());

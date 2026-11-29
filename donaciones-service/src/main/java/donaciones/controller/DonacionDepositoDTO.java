@@ -3,12 +3,12 @@ package donaciones.controller;
 import donaciones.domain.Donacion;
 import donaciones.domain.EstadoDonacion;
 import java.time.format.DateTimeFormatter;
-import java.util.Objects;
+import java.util.Map;
 
 public class DonacionDepositoDTO {
   private final String id;
   private final String bien;
-  private final String fotoBienUrl;
+  private final Map<String, Object> fotoBien;
   private final String cantidad;
   private final String donante;
   private final String ingreso;
@@ -21,8 +21,7 @@ public class DonacionDepositoDTO {
     DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     this.id = donacion.getId().toString();
     this.bien = donacion.getBien().getSubcategoria().nombre();
-    this.fotoBienUrl = DonacionController.esFotoBlob(donacion.getBien().getFoto())
-        ? "/admin/donaciones/" + donacion.getId() + "/foto-bien" : Objects.toString(donacion.getBien().getFoto(), "");
+    this.fotoBien = DonacionController.fotoBienParaVista(donacion, "admin");
     this.cantidad = donacion.getBien().getCantidad() + " " + donacion.getBien().getUnidad();
     this.donante = donacion.getDonante().getNombre();
     this.ingreso = donacion.getFecha().format(formatoFecha);
@@ -37,7 +36,7 @@ public class DonacionDepositoDTO {
 
   public String getId() { return id; }
   public String getBien() { return bien; }
-  public String getFotoBienUrl() { return fotoBienUrl; }
+  public Map<String, Object> getFotoBien() { return fotoBien; }
   public String getCantidad() { return cantidad; }
   public String getDonante() { return donante; }
   public String getIngreso() { return ingreso; }
