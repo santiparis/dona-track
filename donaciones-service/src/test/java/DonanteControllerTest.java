@@ -4,6 +4,7 @@ import donaciones.domain.cargaCSV.ResultadoImportacion;
 import donaciones.domain.donante.Persona;
 import donaciones.domain.donante.PersonaHumana;
 import donaciones.domain.notificacion.ContactoPorSMS;
+import donaciones.dto.DonantePatchDTO;
 import donaciones.dto.DonanteRequestDTO;
 import donaciones.dto.DonanteResponseDTO;
 import donaciones.domain.donante.RepositorioPersonas;
@@ -155,5 +156,62 @@ public class DonanteControllerTest implements SimplePersistenceTest {
         Part part = mock(Part.class);
         when(part.getInputStream()).thenReturn(getClass().getClassLoader().getResourceAsStream(recurso));
         return new UploadedFile(part);
+    }
+
+    @Test
+    void putReemplazaLosDatosDelDonante() {
+        PersonaHumana donante = guardarAna();
+        when(ctx.pathParam("id")).thenReturn(donante.getId().toString());
+        when(ctx.bodyAsClass(DonanteRequestDTO.class)).thenReturn(new DonanteRequestDTO(
+            "HUMANA", "30123456", "Ana", "Pérez", 36, "Av. Rivadavia 5000", null, null,
+            List.of(new donaciones.dto.ContactoDTO("EMAIL", "ana@mail.com"))));
+
+        controller.actualizar(ctx);
+
+        assertEquals(36, donante.getEdad());
+        assertEquals("Av. Rivadavia 5000", donante.getDireccion());
+    }
+
+    @Test
+    void putDeUnDonanteInexistenteDevuelveNotFound() {
+        when(ctx.pathParam("id")).thenReturn("404");
+        when(ctx.bodyAsClass(DonanteRequestDTO.class)).thenReturn(new DonanteRequestDTO(
+            "HUMANA", "30123456", "Ana", "Pérez", 36, "Av. Rivadavia 5000", null, null,
+            List.of(new donaciones.dto.ContactoDTO("EMAIL", "ana@mail.com"))));
+
+        controller.actualizar(ctx);
+
+        verify(ctx).status(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void patchCambiaSoloLosDatosQueLlegan() {
+        PersonaHumana donante = guardarAna();
+        when(ctx.pathParam("id")).thenReturn(donante.getId().toString());
+        when(ctx.bodyAsClass(DonantePatchDTO.class)).thenReturn(new DonantePatchDTO(
+            null, null, null, null, "Av. Rivadavia 5000", null, null));
+
+        controller.actualizarParcial(ctx);
+
+        assertEquals("Av. Rivadavia 5000", donante.getDireccion());
+        assertEquals(35, donante.getEdad());
+    }
+
+    @Test
+    void deleteEliminaAlDonante() {
+        PersonaHumana donante = guardarAna();
+        when(ctx.pathParam("id")).thenReturn(donante.getId().toString());
+
+        controller.eliminar(ctx);
+
+        assertTrue(personasRepository.obtenerTodas().isEmpty());
+    }
+
+    private PersonaHumana guardarAna() {
+        ContactoPorSMS contacto = new ContactoPorSMS("111");
+        PersonaHumana donante = new PersonaHumana(
+            "Ana", "Perez", 35, null, "30123456", null, "Calle 123", List.of(contacto), contacto, null);
+        personasRepository.agregar(donante);
+        return donante;
     }
 }

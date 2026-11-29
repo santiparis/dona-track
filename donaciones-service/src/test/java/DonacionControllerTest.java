@@ -248,4 +248,66 @@ class DonacionControllerTest implements SimplePersistenceTest {
 
         assertThrows(NotFoundResponse.class, () -> controller.marcarVencida(ctx));
     }
+
+    @Test
+    void putReemplazaElBienDeLaDonacion() {
+        PersonaHumana donante = guardarDonante();
+        Donacion donacion = new Donacion(donante, new Bien(Subcategoria.FIDEOS, 5, "kg", "Fideos", null, null, null));
+        donacionesRepository.guardar(donacion);
+        when(ctx.pathParam("id")).thenReturn(donacion.getId().toString());
+        when(ctx.bodyAsClass(DonacionRequestDTO.class)).thenReturn(new DonacionRequestDTO(null, "Arroz",
+                List.of(new BienDTO(false, false, "ARROZ", 8, "Arroz largo fino", null, null, null))));
+
+        controller.actualizar(ctx);
+
+        assertEquals(Subcategoria.ARROZ, donacion.getBien().getSubcategoria());
+        assertEquals(8, donacion.getBien().getCantidad());
+    }
+
+    @Test
+    void putDeUnaDonacionInexistenteDevuelveNotFound() {
+        when(ctx.pathParam("id")).thenReturn("404");
+        when(ctx.bodyAsClass(DonacionRequestDTO.class)).thenReturn(dto(null, "ARROZ"));
+
+        controller.actualizar(ctx);
+
+        verify(ctx).status(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void patchSinEstadoCambiaSoloElBien() {
+        PersonaHumana donante = guardarDonante();
+        Donacion donacion = new Donacion(donante, new Bien(Subcategoria.FIDEOS, 5, "kg", "Fideos", null, null, null));
+        donacionesRepository.guardar(donacion);
+        when(ctx.pathParam("id")).thenReturn(donacion.getId().toString());
+        when(ctx.bodyAsClass(DonacionPatchDTO.class)).thenReturn(new DonacionPatchDTO(null,
+                List.of(new BienDTO(false, false, "FIDEOS", 12, "Fideos", null, null, null)), null, null));
+
+        controller.actualizarParcial(ctx);
+
+        assertEquals(12, donacion.getBien().getCantidad());
+        assertEquals(donante, donacion.getDonante());
+        assertEquals(EstadoDonacion.EN_DEPOSITO, donacion.getEstado());
+    }
+
+    @Test
+    void deleteEliminaLaDonacion() {
+        PersonaHumana donante = guardarDonante();
+        Donacion donacion = new Donacion(donante, new Bien(Subcategoria.FIDEOS, 5, "kg", "Fideos", null, null, null));
+        donacionesRepository.guardar(donacion);
+        when(ctx.pathParam("id")).thenReturn(donacion.getId().toString());
+
+        controller.eliminar(ctx);
+
+        assertTrue(donacionesRepository.obtenerTodas().isEmpty());
+    }
+
+    @Test
+    void deleteDeUnaDonacionInexistenteDevuelveNotFound() {
+        when(ctx.pathParam("id")).thenReturn("404");
+
+        controller.eliminar(ctx);
+
+        verify(ctx).status(HttpStatus.NOT_FOUND);
+    }
 }
