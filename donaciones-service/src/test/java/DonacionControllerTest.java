@@ -52,7 +52,7 @@ class DonacionControllerTest implements SimplePersistenceTest {
                 donacionesRepository,
                 personasRepository,
                 new PersonasAdministradorasRepository(),
-                new Notificador(),
+                mock(Notificador.class),
                 logisticaGrpcClient = mock(LogisticaGrpcClient.class)
             );
         ctx = mock(Context.class, RETURNS_DEEP_STUBS);
