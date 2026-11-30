@@ -197,7 +197,7 @@ class EntidadesBeneficiariasControllerTest implements SimplePersistenceTest {
     }
 
     @Test
-    void plantillasCompartidasRenderizanRutasDeAdminYDonante() {
+    void plantillasRenderizanTablaAdminYTarjetasDonanteConDetalleCompartido() {
         EntidadBeneficiaria escuela = guardarEscuelaConNecesidad();
         when(ctx.queryParam("q")).thenReturn("");
         when(ctx.queryParam("subcategoria")).thenReturn("");
@@ -206,18 +206,20 @@ class EntidadesBeneficiariasControllerTest implements SimplePersistenceTest {
 
         JavalinHandlebars renderer = new JavalinHandlebars();
 
-        String listaAdmin = renderer.render("entidades", controller.entidadesAdmin(ctx), ctx);
-        assertTrue(listaAdmin.contains("action=\"/admin/entidades\""));
-        assertTrue(listaAdmin.contains("href=\"/admin/entidades/" + escuela.getId() + "\""));
-        assertTrue(listaAdmin.contains("href=\"/admin/entidades\" aria-current=\"page\""));
+        String tablaAdmin = renderer.render("admin/entidades", controller.entidadesAdmin(ctx), ctx);
+        assertTrue(tablaAdmin.contains("<table>"));
+        assertTrue(tablaAdmin.contains("action=\"/admin/entidades\""));
+        assertTrue(tablaAdmin.contains("href=\"/admin/entidades/" + escuela.getId() + "\""));
+        assertTrue(tablaAdmin.contains("href=\"/admin/entidades\" aria-current=\"page\""));
 
         String detalleAdmin = renderer.render("entidad", controller.entidadAdmin(ctx), ctx);
         assertTrue(detalleAdmin.contains("<a href=\"/admin/entidades\">Entidades beneficiarias</a>"));
         assertTrue(detalleAdmin.contains("Escuela rural N°10"));
 
-        String listaDonante = renderer.render("entidades", controller.entidades(ctx), ctx);
-        assertTrue(listaDonante.contains("action=\"/donante/entidades\""));
-        assertTrue(listaDonante.contains("href=\"/donante/entidades/" + escuela.getId() + "\""));
+        String tarjetasDonante = renderer.render("donante/entidades", controller.entidades(ctx), ctx);
+        assertTrue(tarjetasDonante.contains("card-clickeable"));
+        assertTrue(tarjetasDonante.contains("action=\"/donante/entidades\""));
+        assertTrue(tarjetasDonante.contains("href=\"/donante/entidades/" + escuela.getId() + "\""));
 
         String detalleDonante = renderer.render("entidad", controller.entidad(ctx), ctx);
         assertTrue(detalleDonante.contains("<a href=\"/donante/entidades\">Entidades beneficiarias</a>"));

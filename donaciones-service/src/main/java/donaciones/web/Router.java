@@ -71,7 +71,7 @@ public class Router {
     app.get("/donante/donaciones", ctx -> ctx.render("donante/donaciones", donacionController.misDonaciones(ctx)));
     app.get("/donante/donaciones/{id}/fotos/{foto}", donacionController::fotoDonante);
     app.get("/donante/donaciones/{id}/foto-bien", donacionController::fotoBienDonante);
-    app.get("/donante/entidades", ctx -> ctx.render("entidades", entidadesController.entidades(ctx)));
+    app.get("/donante/entidades", ctx -> ctx.render("donante/entidades", entidadesController.entidades(ctx)));
     app.get("/donante/entidades/{id}", ctx -> ctx.render("entidad", entidadesController.entidad(ctx)));
     app.get("/donante/notificaciones", ctx -> ctx.render("notificaciones", notificacionesController.notificacionesDonante(ctx)));
     app.get("/donante/seguimiento", ctx -> ctx.render("seguimiento", camionesController.seguimientoDonante(ctx)));
@@ -99,7 +99,7 @@ public class Router {
     app.get("/admin/donantes/nuevo", ctx -> ctx.render("admin/donante-nuevo", donanteController.donanteNuevo(ctx)));
     app.get("/admin/donantes/{id}", ctx -> ctx.render("admin/donante", donanteController.donante(ctx)));
     app.post("/admin/donantes", donanteController::registrarDonante);
-    app.get("/admin/entidades", ctx -> ctx.render("entidades", entidadesController.entidadesAdmin(ctx)));
+    app.get("/admin/entidades", ctx -> ctx.render("admin/entidades", entidadesController.entidadesAdmin(ctx)));
     app.get("/admin/entidades/{id}", ctx -> ctx.render("entidad", entidadesController.entidadAdmin(ctx)));
     app.get("/admin/donaciones/nueva", ctx -> ctx.render("admin/donacion-nueva", donacionController.donacionNueva(ctx)));
     app.post("/admin/donaciones", donacionController::registrarDonacion);

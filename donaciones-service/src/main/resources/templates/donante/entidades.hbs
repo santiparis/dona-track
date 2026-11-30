@@ -1,11 +1,10 @@
-{{!-- Listado de entidades beneficiarias compartido por donante y admin (cambia la ruta base según {{rol}}) --}}
 {{#partial "contenido"}}
     <div class="encabezado">
         <h1>Entidades beneficiarias</h1>
         <p class="muted">{{subtitulo}}</p>
     </div>
 
-    <form class="buscador" action="/{{rol}}/entidades" method="get">
+    <form class="buscador" action="/donante/entidades" method="get">
         <label class="buscador-texto">Buscar por nombre<input name="q" type="search" placeholder="Ej: comedor" value="{{busqueda}}"></label>
         <label class="buscador-filtro">Necesitan
             <select name="subcategoria">
@@ -16,7 +15,7 @@
             </select>
         </label>
         <button class="btn" type="submit">Buscar</button>
-        <a class="btn2" href="/{{rol}}/entidades">Limpiar filtros</a>
+        <a class="btn2" href="/donante/entidades">Limpiar filtros</a>
     </form>
 
     {{#if entidades}}
@@ -24,7 +23,7 @@
             {{#each entidades}}
                 {{!-- Toda la tarjeta lleva al detalle: el link del nombre la cubre entera (ver .card-enlace) --}}
                 <article class="card card-clickeable">
-                    <h2><a class="card-enlace" href="/{{../rol}}/entidades/{{id}}">{{nombre}}</a></h2>
+                    <h2><a class="card-enlace" href="/donante/entidades/{{id}}">{{nombre}}</a></h2>
                     <p class="muted">{{direccion}}{{#if telefono}} · {{telefono}}{{/if}}</p>
                     {{!-- Hasta 2 necesidades; si tiene más, se avisa y el detalle las muestra todas --}}
                     {{#each necesidades}}{{#if (lt @index 2)}}{{> necesidad}}{{/if}}{{/each}}

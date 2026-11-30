@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 public class EntidadesBeneficiariasController {
   private static final Logger logger = LoggerFactory.getLogger(EntidadesBeneficiariasController.class);
@@ -305,13 +306,17 @@ public class EntidadesBeneficiariasController {
             "detalle", detalle));
       });
     }
+    String necesidadesResumen = necesidades.isEmpty() ? "Ninguna"
+        : necesidades.stream().limit(2).map(n -> n.get("subcategoriaTexto")).collect(Collectors.joining(", "))
+            + (necesidades.size() > 2 ? " (+" + (necesidades.size() - 2) + " más)" : "");
     return Map.of(
         "id", entidad.getId().toString(),
         "nombre", Objects.toString(entidad.getRazonSocial(), ""),
         "direccion", Objects.toString(entidad.getDireccion(), ""),
         "telefono", Objects.toString(entidad.getTelefono(), ""),
         "correos", Objects.requireNonNullElse(entidad.getCorreosRepresentantes(), List.of()),
-        "necesidades", necesidades);
+        "necesidades", necesidades,
+        "necesidadesResumen", necesidadesResumen);
   }
 
   public Map<String, Object> entidad(Context ctx) {
