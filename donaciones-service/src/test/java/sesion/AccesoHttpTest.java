@@ -50,6 +50,8 @@ class AccesoHttpTest {
         when(donaciones.misDonaciones(any())).thenReturn(modelo("donante"));
         when(donaciones.deposito(any())).thenReturn(modelo("admin"));
         when(entidades.necesidades(any())).thenReturn(modelo("entidad"));
+        when(entidades.entidadesAdmin(any())).thenReturn(modelo("admin"));
+        when(entidades.entidadAdmin(any())).thenReturn(modelo("admin"));
 
         TransaccionPorRequest transaccion = new TransaccionPorRequest();
         app = Javalin.create(config -> {
@@ -81,6 +83,7 @@ class AccesoHttpTest {
     void anonimoNoPuedeLeerNiEjecutarOperacionesPrivadas() throws Exception {
         for (String ruta : new String[]{"/donante/donaciones", "/donante/entidades/1",
                 "/entidad/necesidades", "/entidad/donaciones/1/recepcion", "/admin/donaciones",
+                "/admin/entidades", "/admin/entidades/1",
                 "/admin/importacion", "/admin/asignaciones/1", "/admin/seguimiento"}) {
             assertRedirect(get(ruta), "/login");
         }
@@ -105,6 +108,26 @@ class AccesoHttpTest {
             }
             assertRedirect(get("/login"), inicios.get(rol));
         }
+    }
+
+    @Test
+    void soloAdminAccedeAEntidadesBeneficiariasDeAdmin() throws Exception {
+        for (Rol rol : new Rol[]{Rol.DONANTE, Rol.ENTIDAD}) {
+            clienteNuevo();
+            ingresar(rol.name());
+            assertEquals(403, get("/admin/entidades").statusCode(), rol.name());
+            assertEquals(403, get("/admin/entidades/1").statusCode(), rol.name());
+        }
+        verifyNoInteractions(entidades);
+
+        clienteNuevo();
+        ingresar(Rol.ADMINISTRADORA.name());
+        var listado = get("/admin/entidades");
+        assertEquals(200, listado.statusCode());
+        assertTrue(listado.body().contains("href=\"/admin/entidades\""));
+        assertEquals(200, get("/admin/entidades/1").statusCode());
+        verify(entidades).entidadesAdmin(any());
+        verify(entidades).entidadAdmin(any());
     }
 
     @Test

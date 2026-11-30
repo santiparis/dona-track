@@ -7,9 +7,11 @@ import donaciones.dto.EntidadBeneficiariaDTO;
 import donaciones.dto.EntidadBeneficiariaPatchDTO;
 import donaciones.dto.NecesidadDTO;
 import donaciones.repository.EntidadBeneficiariaRepository;
+import donaciones.web.templates.JavalinHandlebars;
 import io.github.flbulgarelli.jpa.extras.test.SimplePersistenceTest;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.NotFoundResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -147,6 +149,78 @@ class EntidadesBeneficiariasControllerTest implements SimplePersistenceTest {
         controller.deleteNecesidad(ctx);
 
         assertTrue(entidad.getNecesidades().isEmpty());
+    }
+
+    @Test
+    void entidadesAdminListaYFiltraConRolAdmin() {
+        EntidadBeneficiaria escuela = guardarEscuelaConNecesidad();
+        EntidadBeneficiaria comedor = new EntidadBeneficiaria(
+                "Comedor Sonrisas", "Av. Mitre 100", "1155556666", List.of("hola@sonrisas.org"));
+        comedor.registrarNecesidad(new Necesidad("Almuerzo", true, LocalDate.now(), Periodo.SEMANAL,
+                Map.of(Subcategoria.FIDEOS, 50)));
+        entidadesRepository.guardar(comedor);
+
+        when(ctx.queryParam("q")).thenReturn("comedor");
+        when(ctx.queryParam("subcategoria")).thenReturn("FIDEOS");
+
+        Map<String, Object> model = controller.entidadesAdmin(ctx);
+
+        assertEquals("admin", model.get("rol"));
+        assertEquals("entidades", model.get("seccion"));
+        assertEquals("Entidades beneficiarias", model.get("titulo"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> entidades = (List<Map<String, Object>>) model.get("entidades");
+        assertEquals(1, entidades.size());
+        assertEquals(comedor.getId().toString(), entidades.get(0).get("id"));
+        assertNotEquals(escuela.getId().toString(), entidades.get(0).get("id"));
+    }
+
+    @Test
+    void entidadAdminDevuelveDetalleYLanzaNotFoundSiNoExiste() {
+        EntidadBeneficiaria escuela = guardarEscuelaConNecesidad();
+        when(ctx.pathParam("id")).thenReturn(escuela.getId().toString());
+
+        Map<String, Object> model = controller.entidadAdmin(ctx);
+
+        assertEquals("admin", model.get("rol"));
+        assertEquals("entidades", model.get("seccion"));
+        assertEquals("Escuela rural N°10", model.get("titulo"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> entidad = (Map<String, Object>) model.get("entidad");
+        assertEquals("Ruta 5 km 120", entidad.get("direccion"));
+
+        when(ctx.pathParam("id")).thenReturn("999999");
+        assertThrows(NotFoundResponse.class, () -> controller.entidadAdmin(ctx));
+
+        when(ctx.pathParam("id")).thenReturn("no-es-numero");
+        assertThrows(NotFoundResponse.class, () -> controller.entidadAdmin(ctx));
+    }
+
+    @Test
+    void plantillasCompartidasRenderizanRutasDeAdminYDonante() {
+        EntidadBeneficiaria escuela = guardarEscuelaConNecesidad();
+        when(ctx.queryParam("q")).thenReturn("");
+        when(ctx.queryParam("subcategoria")).thenReturn("");
+        when(ctx.pathParam("id")).thenReturn(escuela.getId().toString());
+        when(ctx.req().getSession(false)).thenReturn(null);
+
+        JavalinHandlebars renderer = new JavalinHandlebars();
+
+        String listaAdmin = renderer.render("entidades", controller.entidadesAdmin(ctx), ctx);
+        assertTrue(listaAdmin.contains("action=\"/admin/entidades\""));
+        assertTrue(listaAdmin.contains("href=\"/admin/entidades/" + escuela.getId() + "\""));
+        assertTrue(listaAdmin.contains("href=\"/admin/entidades\" aria-current=\"page\""));
+
+        String detalleAdmin = renderer.render("entidad", controller.entidadAdmin(ctx), ctx);
+        assertTrue(detalleAdmin.contains("<a href=\"/admin/entidades\">Entidades beneficiarias</a>"));
+        assertTrue(detalleAdmin.contains("Escuela rural N°10"));
+
+        String listaDonante = renderer.render("entidades", controller.entidades(ctx), ctx);
+        assertTrue(listaDonante.contains("action=\"/donante/entidades\""));
+        assertTrue(listaDonante.contains("href=\"/donante/entidades/" + escuela.getId() + "\""));
+
+        String detalleDonante = renderer.render("entidad", controller.entidad(ctx), ctx);
+        assertTrue(detalleDonante.contains("<a href=\"/donante/entidades\">Entidades beneficiarias</a>"));
     }
 
     private EntidadBeneficiaria guardarEscuela() {

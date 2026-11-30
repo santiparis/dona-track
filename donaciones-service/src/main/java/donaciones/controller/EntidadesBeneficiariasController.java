@@ -238,19 +238,30 @@ public class EntidadesBeneficiariasController {
   }
 
   public Map<String, Object> entidades(Context ctx) {
+    return entidadesParaRol(ctx, "donante", "Conocé a las organizaciones registradas y qué necesitan hoy.");
+  }
+
+  public Map<String, Object> entidadesAdmin(Context ctx) {
+    return entidadesParaRol(ctx, "admin", "Organizaciones registradas y sus necesidades vigentes.");
+  }
+
+  private Map<String, Object> entidadesParaRol(Context ctx, String rol, String subtitulo) {
     // La búsqueda viaja en la URL: ?q=...&subcategoria=...
     String busqueda = Objects.requireNonNullElse(ctx.queryParam("q"), "");
     String subcategoria = Objects.requireNonNullElse(ctx.queryParam("subcategoria"), "");
+    Subcategoria subcategoriaFiltro = subcategoria.isEmpty() ? null : parsearSubcategoriaOpcional(subcategoria);
+    boolean filtroInvalido = !subcategoria.isEmpty() && subcategoriaFiltro == null;
 
     Map<String, Object> model = new HashMap<>();
     model.put("titulo", "Entidades beneficiarias");
-    model.put("rol", "donante");
+    model.put("subtitulo", subtitulo);
+    model.put("rol", rol);
     model.put("seccion", "entidades");
 
-    model.put("entidades", entidadesRepository.obtenerTodas().stream()
-        .filter(e -> e.getRazonSocial().toLowerCase().contains(busqueda.toLowerCase()))
-        .filter(e -> subcategoria.isEmpty() || e.getNecesidades().stream()
-            .anyMatch(n -> n.getCantidadesRequeridas().containsKey(Subcategoria.valueOf(subcategoria))))
+    model.put("entidades", filtroInvalido ? List.of() : entidadesRepository.obtenerTodas().stream()
+        .filter(e -> Objects.toString(e.getRazonSocial(), "").toLowerCase().contains(busqueda.toLowerCase()))
+        .filter(e -> subcategoriaFiltro == null || e.getNecesidades().stream()
+            .anyMatch(n -> n.getCantidadesRequeridas().containsKey(subcategoriaFiltro)))
         .map(EntidadesBeneficiariasController::entidadConNecesidades)
         .toList());
     model.put("busqueda", busqueda);
@@ -260,6 +271,14 @@ public class EntidadesBeneficiariasController {
         .map(s -> Map.of("valor", s.name(), "texto", s.nombre()))
         .toList());
     return model;
+  }
+
+  private static Subcategoria parsearSubcategoriaOpcional(String subcategoria) {
+    try {
+      return Subcategoria.valueOf(subcategoria);
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
   }
 
   // La entidad como la muestran el listado y el detalle: una necesidad por subcategoría, con su avance
@@ -274,34 +293,48 @@ public class EntidadesBeneficiariasController {
         } else if (necesidad.getPeriodo() == Periodo.MENSUAL) {
           detalle += " este mes";
         }
-        if (necesidad.getDescripcion() != null) {
+        if (necesidad.getDescripcion() != null && !necesidad.getDescripcion().isBlank()) {
           detalle += " · " + necesidad.getDescripcion();
         }
+        long porcentaje = requerido > 0 ? Math.min(100, Math.round(100.0 * suplido / requerido)) : 0;
         necesidades.add(Map.of(
             "subcategoria", subcategoria.name(),
             "subcategoriaTexto", subcategoria.nombre(),
             "tipo", necesidad.getPeriodo() == null ? "Extraordinaria" : "Recurrente · " + necesidad.getPeriodo().name().toLowerCase(),
-            "porcentaje", String.valueOf(suplido * 100 / requerido),
+            "porcentaje", String.valueOf(porcentaje),
             "detalle", detalle));
       });
     }
     return Map.of(
         "id", entidad.getId().toString(),
-        "nombre", entidad.getRazonSocial(),
-        "direccion", entidad.getDireccion(),
-        "telefono", entidad.getTelefono(),
-        "correos", entidad.getCorreosRepresentantes(),
+        "nombre", Objects.toString(entidad.getRazonSocial(), ""),
+        "direccion", Objects.toString(entidad.getDireccion(), ""),
+        "telefono", Objects.toString(entidad.getTelefono(), ""),
+        "correos", Objects.requireNonNullElse(entidad.getCorreosRepresentantes(), List.of()),
         "necesidades", necesidades);
   }
 
   public Map<String, Object> entidad(Context ctx) {
-    String id = ctx.pathParam("id");
+    return entidadParaRol(ctx, "donante");
+  }
+
+  public Map<String, Object> entidadAdmin(Context ctx) {
+    return entidadParaRol(ctx, "admin");
+  }
+
+  private Map<String, Object> entidadParaRol(Context ctx, String rol) {
+    Long id;
+    try {
+      id = Long.valueOf(ctx.pathParam("id"));
+    } catch (NumberFormatException e) {
+      throw new NotFoundResponse();
+    }
 
     Map<String, Object> model = new HashMap<>();
-    model.put("rol", "donante");
+    model.put("rol", rol);
     model.put("seccion", "entidades");
 
-    Map<String, Object> entidad = entidadConNecesidades(entidadesRepository.buscarPorId(Long.valueOf(id))
+    Map<String, Object> entidad = entidadConNecesidades(entidadesRepository.buscarPorId(id)
         .orElseThrow(NotFoundResponse::new));
     model.put("entidad", entidad);
     model.put("titulo", entidad.get("nombre"));
