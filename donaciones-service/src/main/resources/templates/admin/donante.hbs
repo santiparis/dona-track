@@ -1,0 +1,74 @@
+{{#partial "contenido"}}
+    {{#with donante}}
+        <nav class="migas" aria-label="Ruta de navegación">
+            <a href="/admin/donantes">Donantes registrados</a> / {{nombreCompleto}}
+        </nav>
+        <div class="encabezado">
+            <h1>{{nombreCompleto}}</h1>
+            <p class="muted">{{tipoTexto}}{{#if subtipo}} · {{subtipo}}{{/if}}</p>
+        </div>
+
+        <section class="card">
+            <h2>Datos del donante</h2>
+            <div class="f4">
+                <div class="dato"><span class="muted">Documento</span><span>{{documentoTexto}}</span></div>
+                {{#if esHumana}}
+                    <div class="dato"><span class="muted">Edad</span><span>{{edad}}</span></div>
+                    <div class="dato"><span class="muted">Género</span><span>{{genero}}</span></div>
+                    <div class="dato"><span class="muted">Dirección</span><span>{{direccion}}</span></div>
+                {{else}}
+                    <div class="dato"><span class="muted">Categoría</span><span>{{subtipo}}</span></div>
+                    <div class="dato"><span class="muted">Rubro</span><span>{{rubro}}</span></div>
+                {{/if}}
+                <div class="dato"><span class="muted">Usuario</span><span>{{usuario}}</span></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Medios de contacto</h2>
+            {{#if contactos}}
+                <div class="tbl">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Medio</th>
+                                <th scope="col">Valor</th>
+                                <th scope="col">Preferido</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#each contactos}}
+                                <tr>
+                                    <td>{{medio}}</td>
+                                    <td>{{valor}}</td>
+                                    <td>
+                                        {{#if predeterminado}}
+                                            <span class="chip ok">Predeterminado</span>
+                                        {{else}}
+                                            <span class="muted">—</span>
+                                        {{/if}}
+                                    </td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            {{else}}
+                <p class="muted">No tiene medios de contacto registrados.</p>
+            {{/if}}
+        </section>
+
+        {{#if representantes}}
+            <section class="card">
+                <h2>Representantes habilitados</h2>
+                <ul class="historial">
+                    {{#each representantes}}
+                        <li>{{this}}</li>
+                    {{/each}}
+                </ul>
+            </section>
+        {{/if}}
+    {{/with}}
+{{/partial}}
+
+{{> layout}}

@@ -95,7 +95,9 @@ public class Router {
     app.post("/entidad/notificaciones/leidas", notificacionesController::marcarTodasLeidasEntidad);
     app.post("/entidad/notificaciones/{id}/leida", notificacionesController::marcarLeidaEntidad);
 
+    app.get("/admin/donantes", ctx -> ctx.render("admin/donantes", donanteController.donantes(ctx)));
     app.get("/admin/donantes/nuevo", ctx -> ctx.render("admin/donante-nuevo", donanteController.donanteNuevo(ctx)));
+    app.get("/admin/donantes/{id}", ctx -> ctx.render("admin/donante", donanteController.donante(ctx)));
     app.post("/admin/donantes", donanteController::registrarDonante);
     app.get("/admin/entidades", ctx -> ctx.render("entidades", entidadesController.entidadesAdmin(ctx)));
     app.get("/admin/entidades/{id}", ctx -> ctx.render("entidad", entidadesController.entidadAdmin(ctx)));
