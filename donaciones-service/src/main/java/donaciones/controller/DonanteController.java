@@ -24,12 +24,14 @@ import donaciones.domain.cargaCSV.MapeoCsvEnPersonaException;
 import donaciones.domain.cargaCSV.ResultadoImportacion;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.NotFoundResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -214,6 +216,179 @@ public class DonanteController {
     return contactos.stream()
         .map(contacto -> new ContactoResponseDTO(contacto.getEstrategia(), contacto.getValor()))
         .toList();
+  }
+
+  public Map<String, Object> donantes(Context ctx) {
+    String busqueda = Objects.requireNonNullElse(ctx.queryParam("q"), "").trim();
+    String tipo = Objects.requireNonNullElse(ctx.queryParam("tipo"), "").trim().toUpperCase(Locale.ROOT);
+    boolean tipoInvalido = !tipo.isEmpty() && !tipo.equals("HUMANA") && !tipo.equals("JURIDICA");
+
+    Map<String, Object> model = new HashMap<>();
+    model.put("titulo", "Donantes registrados");
+    model.put("rol", "admin");
+    model.put("seccion", "donantes");
+    model.put("busqueda", busqueda);
+    model.put("tipoElegido", tipo);
+
+    model.put("donantes", tipoInvalido ? List.of() : personasRepository.obtenerTodas().stream()
+        .filter(p -> tipo.isEmpty()
+            || ("HUMANA".equals(tipo) && p instanceof PersonaHumana)
+            || ("JURIDICA".equals(tipo) && p instanceof PersonaJuridica))
+        .filter(p -> coincideBusqueda(p, busqueda))
+        .map(DonanteController::donanteParaTabla)
+        .toList());
+    return model;
+  }
+
+  public Map<String, Object> donante(Context ctx) {
+    Long id;
+    try {
+      id = Long.valueOf(ctx.pathParam("id"));
+    } catch (NumberFormatException e) {
+      throw new NotFoundResponse();
+    }
+
+    Persona persona = personasRepository.buscarPorId(id).orElseThrow(NotFoundResponse::new);
+    Map<String, Object> detalle = donanteParaDetalle(persona);
+
+    Map<String, Object> model = new HashMap<>();
+    model.put("titulo", detalle.get("nombreCompleto"));
+    model.put("rol", "admin");
+    model.put("seccion", "donantes");
+    model.put("donante", detalle);
+    return model;
+  }
+
+  private static boolean coincideBusqueda(Persona persona, String busqueda) {
+    if (busqueda.isEmpty()) return true;
+    String texto = busqueda.toLowerCase(Locale.ROOT);
+    String textoSinPuntos = texto.replace(".", "");
+    if (nombreCompleto(persona).toLowerCase(Locale.ROOT).contains(texto)) return true;
+    String documento = Objects.toString(persona.getDocumento(), "").toLowerCase(Locale.ROOT);
+    if (!documento.isEmpty() && (documento.contains(texto) || documento.replace(".", "").contains(textoSinPuntos))) {
+      return true;
+    }
+    return persona.getContactos() != null && persona.getContactos().stream()
+        .anyMatch(c -> Objects.toString(c.getValor(), "").toLowerCase(Locale.ROOT).contains(texto));
+  }
+
+  private static Map<String, Object> donanteParaTabla(Persona persona) {
+    return Map.of(
+        "id", persona.getId().toString(),
+        "nombreCompleto", nombreCompleto(persona),
+        "tipoTexto", persona instanceof PersonaJuridica ? "Persona jurídica" : "Persona humana",
+        "documentoTexto", documentoTexto(persona),
+        "email", primerContacto(persona, ContactoPorEmail.class),
+        "telefono", primerTelefono(persona));
+  }
+
+  private static Map<String, Object> donanteParaDetalle(Persona persona) {
+    Map<String, Object> detalle = new HashMap<>();
+    detalle.put("id", persona.getId().toString());
+    detalle.put("nombreCompleto", nombreCompleto(persona));
+    detalle.put("documentoTexto", documentoTexto(persona));
+    detalle.put("usuario", persona.getUsuario() != null ? persona.getUsuario().getNombreUsuario() : "Sin usuario asignado");
+
+    if (persona instanceof PersonaHumana humana) {
+      detalle.put("esHumana", true);
+      detalle.put("tipoTexto", "Persona humana");
+      detalle.put("subtipo", "");
+      detalle.put("edad", humana.getEdad() != null ? humana.getEdad() + " años" : "—");
+      detalle.put("genero", generoTexto(humana.getGenero()));
+      detalle.put("direccion", textoNoVacio(humana.getDireccion()));
+    } else if (persona instanceof PersonaJuridica juridica) {
+      detalle.put("esHumana", false);
+      detalle.put("tipoTexto", "Persona jurídica");
+      detalle.put("subtipo", razonSocialTexto(juridica.getRazonSocial()));
+      detalle.put("rubro", textoNoVacio(juridica.getRubro()));
+      List<String> representantes = juridica.getRepresentantesHabilitados() == null ? List.of()
+          : juridica.getRepresentantesHabilitados().stream()
+              .map(r -> nombreCompleto(r) + (r.getDocumento() != null && !r.getDocumento().isBlank() ? " · " + r.getDocumento() : ""))
+              .toList();
+      detalle.put("representantes", representantes);
+    } else {
+      detalle.put("esHumana", false);
+      detalle.put("tipoTexto", "Donante");
+      detalle.put("subtipo", "");
+      detalle.put("rubro", "—");
+    }
+
+    Contacto predeterminado = persona.getMedioPredeterminado();
+    List<Map<String, Object>> contactos = persona.getContactos() == null ? List.of()
+        : persona.getContactos().stream()
+            .map(c -> Map.<String, Object>of(
+                "medio", medioTexto(c),
+                "valor", Objects.toString(c.getValor(), "—"),
+                "predeterminado", predeterminado != null && c.equals(predeterminado)))
+            .toList();
+    detalle.put("contactos", contactos);
+    return detalle;
+  }
+
+  private static String nombreCompleto(Persona persona) {
+    String nombre = Objects.toString(persona.getNombre(), "").trim();
+    if (persona instanceof PersonaHumana humana) {
+      String apellido = Objects.toString(humana.getApellido(), "").trim();
+      String completo = (nombre + " " + apellido).trim();
+      return completo.isEmpty() ? "—" : completo;
+    }
+    return nombre.isEmpty() ? "—" : nombre;
+  }
+
+  private static String documentoTexto(Persona persona) {
+    String doc = Objects.toString(persona.getDocumento(), "").trim();
+    if (doc.isEmpty()) return "—";
+    return persona.getTipoDoc() != null ? persona.getTipoDoc().name() + " " + doc : doc;
+  }
+
+  private static String primerContacto(Persona persona, Class<? extends Contacto> tipo) {
+    if (persona.getContactos() == null) return "—";
+    return persona.getContactos().stream()
+        .filter(tipo::isInstance)
+        .map(Contacto::getValor)
+        .filter(v -> v != null && !v.isBlank())
+        .findFirst()
+        .orElse("—");
+  }
+
+  private static String primerTelefono(Persona persona) {
+    if (persona.getContactos() == null) return "—";
+    return persona.getContactos().stream()
+        .filter(c -> c instanceof ContactoPorSMS || c instanceof ContactoPorWhatsApp)
+        .map(Contacto::getValor)
+        .filter(v -> v != null && !v.isBlank())
+        .findFirst()
+        .orElse("—");
+  }
+
+  private static String medioTexto(Contacto contacto) {
+    if (contacto instanceof ContactoPorEmail) return "Email";
+    if (contacto instanceof ContactoPorSMS) return "SMS";
+    if (contacto instanceof ContactoPorWhatsApp) return "WhatsApp";
+    return contacto.getEstrategia();
+  }
+
+  private static String generoTexto(Genero genero) {
+    if (genero == null) return "—";
+    return switch (genero) {
+      case MASCULINO -> "Masculino";
+      case FEMENINO -> "Femenino";
+      case NO_BINARIO -> "No binario";
+    };
+  }
+
+  private static String razonSocialTexto(RazonSocial razonSocial) {
+    if (razonSocial == null) return "";
+    return switch (razonSocial) {
+      case GUBERNAMENTAL -> "Gubernamental";
+      case ONG -> "ONG";
+      case EMPRESA -> "Empresa";
+      case INSTITUCION -> "Institución";
+    };
+  }
+
+  private static String textoNoVacio(String valor) {
+    return valor == null || valor.isBlank() ? "—" : valor;
   }
 
   public Map<String, Object> donanteNuevo(Context ctx) {

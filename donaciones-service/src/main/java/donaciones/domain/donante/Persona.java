@@ -55,6 +55,10 @@ public abstract class Persona implements Notificable {
         this.usuario = usuario;
     }
 
+    public TipoDoc getTipoDoc() {
+        return this.tipoDoc;
+    }
+
     public String getDocumento() {
         return this.documento;
     }

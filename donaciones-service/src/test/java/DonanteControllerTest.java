@@ -1,15 +1,22 @@
 import donaciones.controller.DonanteController;
 import donaciones.controller.Notificador;
 import donaciones.domain.cargaCSV.ResultadoImportacion;
+import donaciones.domain.donante.Genero;
 import donaciones.domain.donante.Persona;
 import donaciones.domain.donante.PersonaHumana;
+import donaciones.domain.donante.PersonaJuridica;
+import donaciones.domain.donante.RazonSocial;
+import donaciones.domain.donante.TipoDoc;
+import donaciones.domain.notificacion.ContactoPorEmail;
 import donaciones.domain.notificacion.ContactoPorSMS;
 import donaciones.dto.DonantePatchDTO;
 import donaciones.dto.DonanteRequestDTO;
 import donaciones.dto.DonanteResponseDTO;
 import donaciones.domain.donante.RepositorioPersonas;
+import donaciones.web.templates.JavalinHandlebars;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.NotFoundResponse;
 import io.javalin.http.UploadedFile;
 import jakarta.servlet.http.Part;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -207,10 +215,93 @@ public class DonanteControllerTest implements SimplePersistenceTest {
         assertTrue(personasRepository.obtenerTodas().isEmpty());
     }
 
+    @Test
+    void donantesAdminListaYFiltraPorTipoYBusqueda() {
+        PersonaHumana ana = guardarAna();
+        PersonaJuridica arcos = guardarArcos();
+
+        when(ctx.queryParam("q")).thenReturn("arcos");
+        when(ctx.queryParam("tipo")).thenReturn("JURIDICA");
+
+        Map<String, Object> model = controller.donantes(ctx);
+
+        assertEquals("admin", model.get("rol"));
+        assertEquals("donantes", model.get("seccion"));
+        assertEquals("Donantes registrados", model.get("titulo"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> donantes = (List<Map<String, Object>>) model.get("donantes");
+        assertEquals(1, donantes.size());
+        assertEquals(arcos.getId().toString(), donantes.get(0).get("id"));
+        assertEquals("Persona jurídica", donantes.get(0).get("tipoTexto"));
+
+        when(ctx.queryParam("q")).thenReturn("30123456");
+        when(ctx.queryParam("tipo")).thenReturn("");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> porDoc = (List<Map<String, Object>>) controller.donantes(ctx).get("donantes");
+        assertEquals(1, porDoc.size());
+        assertEquals(ana.getId().toString(), porDoc.get(0).get("id"));
+    }
+
+    @Test
+    void donanteAdminDevuelveDetalleYLanzaNotFoundSiNoExiste() {
+        PersonaHumana ana = guardarAna();
+        when(ctx.pathParam("id")).thenReturn(ana.getId().toString());
+
+        Map<String, Object> model = controller.donante(ctx);
+
+        assertEquals("admin", model.get("rol"));
+        assertEquals("donantes", model.get("seccion"));
+        assertEquals("Ana Perez", model.get("titulo"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> detalle = (Map<String, Object>) model.get("donante");
+        assertEquals(true, detalle.get("esHumana"));
+        assertEquals("Calle 123", detalle.get("direccion"));
+
+        when(ctx.pathParam("id")).thenReturn("999999");
+        assertThrows(NotFoundResponse.class, () -> controller.donante(ctx));
+
+        when(ctx.pathParam("id")).thenReturn("abc");
+        assertThrows(NotFoundResponse.class, () -> controller.donante(ctx));
+    }
+
+    @Test
+    void plantillasAdminDonantesRenderizanTablaYDetalle() {
+        PersonaHumana ana = guardarAna();
+        PersonaJuridica arcos = guardarArcos();
+        when(ctx.queryParam("q")).thenReturn("");
+        when(ctx.queryParam("tipo")).thenReturn("");
+        when(ctx.pathParam("id")).thenReturn(arcos.getId().toString());
+        when(ctx.req().getSession(false)).thenReturn(null);
+
+        JavalinHandlebars renderer = new JavalinHandlebars();
+
+        String tabla = renderer.render("admin/donantes", controller.donantes(ctx), ctx);
+        assertTrue(tabla.contains("<table>"));
+        assertTrue(tabla.contains("Ana Perez"));
+        assertTrue(tabla.contains("Arcos Plateados S.A."));
+        assertTrue(tabla.contains("href=\"/admin/donantes/" + ana.getId() + "\""));
+        assertTrue(tabla.contains("href=\"/admin/donantes\" aria-current=\"page\""));
+
+        String detalle = renderer.render("admin/donante", controller.donante(ctx), ctx);
+        assertTrue(detalle.contains("<a href=\"/admin/donantes\">Donantes registrados</a>"));
+        assertTrue(detalle.contains("Arcos Plateados S.A."));
+        assertTrue(detalle.contains("contacto@empresa.com"));
+        assertTrue(detalle.contains("Mueblería"));
+    }
+
     private PersonaHumana guardarAna() {
         ContactoPorSMS contacto = new ContactoPorSMS("111");
         PersonaHumana donante = new PersonaHumana(
-            "Ana", "Perez", 35, null, "30123456", null, "Calle 123", List.of(contacto), contacto, null);
+            "Ana", "Perez", 35, TipoDoc.DNI, "30123456", Genero.FEMENINO, "Calle 123", List.of(contacto), contacto, null);
+        personasRepository.agregar(donante);
+        return donante;
+    }
+
+    private PersonaJuridica guardarArcos() {
+        ContactoPorEmail correo = new ContactoPorEmail("contacto@empresa.com");
+        PersonaJuridica donante = new PersonaJuridica(
+            TipoDoc.CUIT, "30-12345678-9", "Arcos Plateados S.A.", RazonSocial.EMPRESA, "Mueblería",
+            List.of(), List.of(correo), correo, null);
         personasRepository.agregar(donante);
         return donante;
     }

@@ -2,8 +2,11 @@
 <nav class="menu-lateral" aria-label="Administración">
     <p class="menu-titulo">Mi panel</p>
     <p>Donantes</p>
+    {{> nav-link href="/admin/donantes" clave="donantes" texto="Donantes registrados"}}
     {{> nav-link href="/admin/donantes/nuevo" clave="donante-nuevo" texto="Registrar donante"}}
     {{> nav-link href="/admin/importacion" clave="importacion" texto="Importar CSV"}}
+    <p>Entidades</p>
+    {{> nav-link href="/admin/entidades" clave="entidades" texto="Entidades beneficiarias"}}
     <p>Donaciones</p>
     {{> nav-link href="/admin/donaciones/nueva" clave="donacion-nueva" texto="Registrar donación"}}
     {{> nav-link href="/admin/donaciones" clave="deposito" texto="Donaciones en depósito"}}
