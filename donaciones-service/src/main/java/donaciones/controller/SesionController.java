@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Objects;
 import javax.persistence.PersistenceException;
 
+import static donaciones.web.CamposFormulario.*;
+
 public class SesionController {
   private final UsuarioRepository usuarios;
 
@@ -159,29 +161,13 @@ public class SesionController {
   }
 
   private void registrarEntidad(Context ctx, String email, Usuario usuario) {
-    List<String> correos = new ArrayList<>();
-    String representantes = Objects.requireNonNullElse(ctx.formParam("correos"), "");
-    if (representantes.length() > 5000) throw new IllegalArgumentException("La lista de correos es demasiado larga.");
-    for (String correo : representantes.split("\\R|[,;]")) {
-      if (!correo.isBlank()) {
-        correos.add(validarEmail(correo.trim(), "Revisá los correos de representantes. La dirección «" + correo.trim() + "» no es válida."));
-      }
-    }
+    List<String> correos = correosRepresentantes(ctx);
     Contacto contacto = new ContactoPorEmail(email);
     EntidadBeneficiaria entidad = new EntidadBeneficiaria(obligatorio(ctx, "razonSocial", "La razón social"),
         obligatorio(ctx, "direccion", "La dirección"), campo(ctx, "telefono"), correos,
         List.of(contacto), contacto, usuario);
     entidad.ubicarEn(coordenada(ctx, "latitud", "La latitud"), coordenada(ctx, "longitud", "La longitud"));
     new EntidadBeneficiariaRepository().guardar(entidad);
-  }
-
-  private double coordenada(Context ctx, String nombre, String etiqueta) {
-    try {
-      // Se acepta la coma decimal
-      return Double.parseDouble(obligatorio(ctx, nombre, etiqueta).replace(',', '.'));
-    } catch (NumberFormatException e) {
-      throw new IllegalArgumentException(etiqueta + " debe ser un número, por ejemplo -34.6037.");
-    }
   }
 
   private void mostrarErrorRegistro(Context ctx, int estado, String error) {
@@ -196,25 +182,6 @@ public class SesionController {
     model.put("acepta", "on".equals(ctx.formParam("acepta")));
     model.put("error", error);
     ctx.status(estado).render("sesion/registro", model);
-  }
-
-  private String campo(Context ctx, String nombre) {
-    String valor = Objects.requireNonNullElse(ctx.formParam(nombre), "").trim();
-    if (valor.length() > 255) throw new IllegalArgumentException("Los campos deben tener hasta 255 caracteres.");
-    return valor;
-  }
-
-  private String obligatorio(Context ctx, String nombre, String etiqueta) {
-    String valor = campo(ctx, nombre);
-    if (valor.isEmpty()) throw new IllegalArgumentException(etiqueta + " es obligatorio.");
-    return valor;
-  }
-
-  private String validarEmail(String email, String mensajeError) {
-    if (email.length() > 254 || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
-      throw new IllegalArgumentException(mensajeError);
-    }
-    return email.toLowerCase(Locale.ROOT);
   }
 
   private <E extends Enum<E>> E opcion(Class<E> tipo, String valor, String mensaje) {

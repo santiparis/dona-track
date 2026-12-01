@@ -5,6 +5,7 @@ import donaciones.dto.EntidadBeneficiariaDTO;
 import donaciones.dto.EntidadBeneficiariaPatchDTO;
 import donaciones.dto.NecesidadDTO;
 import donaciones.repository.EntidadBeneficiariaRepository;
+import donaciones.web.CamposFormulario;
 import donaciones.web.SesionUsuario;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -409,6 +410,56 @@ public class EntidadesBeneficiariasController {
     entidadesRepository.guardar(entidad);
     ctx.sessionAttribute("aviso", "Necesidad eliminada.");
     ctx.redirect("/entidad/necesidades");
+  }
+
+  public Map<String, Object> misDatos(Context ctx) {
+    EntidadBeneficiaria entidad = entidadDeLaSesion(ctx);
+    Map<String, Object> model = modeloMisDatos(ctx, entidad);
+    model.put("direccion", entidad.getDireccion());
+    model.put("telefono", entidad.getTelefono());
+    model.put("correos", String.join("\n", Objects.requireNonNullElse(entidad.getCorreosRepresentantes(), List.of())));
+    // Como texto, porque una coordenada 0 en Handlebars cuenta como falsa
+    model.put("latitud", Objects.toString(entidad.getLatitud(), ""));
+    model.put("longitud", Objects.toString(entidad.getLongitud(), ""));
+    return model;
+  }
+
+  public void actualizarMisDatos(Context ctx) {
+    EntidadBeneficiaria entidad = entidadDeLaSesion(ctx);
+    try {
+      // Primero se valida todo, así un error no deja la entidad modificada a medias.
+      // La razón social no se lee del formulario: no se puede cambiar
+      String direccion = CamposFormulario.obligatorio(ctx, "direccion", "La dirección");
+      double latitud = CamposFormulario.coordenada(ctx, "latitud", "La latitud");
+      double longitud = CamposFormulario.coordenada(ctx, "longitud", "La longitud");
+      String telefono = CamposFormulario.campo(ctx, "telefono");
+      List<String> correos = CamposFormulario.correosRepresentantes(ctx);
+      entidad.ubicarEn(latitud, longitud);
+      entidad.actualizarDatos(null, direccion, telefono, correos);
+    } catch (IllegalArgumentException e) {
+      Map<String, Object> model = modeloMisDatos(ctx, entidad);
+      // Se conserva lo que se había escrito
+      for (String campo : List.of("direccion", "latitud", "longitud", "telefono", "correos")) {
+        model.put(campo, Objects.requireNonNullElse(ctx.formParam(campo), ""));
+      }
+      model.put("error", e.getMessage());
+      ctx.status(HttpStatus.BAD_REQUEST).render("entidad/mis-datos", model);
+      return;
+    }
+    entidadesRepository.guardar(entidad);
+    ctx.sessionAttribute("aviso", "Datos actualizados.");
+    ctx.redirect("/entidad/mis-datos", HttpStatus.SEE_OTHER);
+  }
+
+  // Lo que la pantalla muestra siempre, incluidos los datos que no se editan
+  private Map<String, Object> modeloMisDatos(Context ctx, EntidadBeneficiaria entidad) {
+    Map<String, Object> model = new HashMap<>();
+    model.put("titulo", "Mis datos");
+    model.put("rol", "entidad");
+    model.put("seccion", "mis-datos");
+    model.put("razonSocial", entidad.getRazonSocial());
+    model.put("email", SesionUsuario.actual(ctx).getNombreUsuario());
+    return model;
   }
 
   private EntidadBeneficiaria entidadDeLaSesion(Context ctx) {

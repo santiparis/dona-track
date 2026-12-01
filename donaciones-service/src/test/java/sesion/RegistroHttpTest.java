@@ -208,6 +208,43 @@ class RegistroHttpTest {
     }
 
     @Test
+    void laEntidadEditaSusDatosPeroNoSuRazonSocialNiElCorreoDeLaCuenta() throws Exception {
+        Map<String, String> datos = formulario("ENTIDAD");
+        assertRegistroExitoso(post("/usuarios", datos));
+        assertEquals(303, post("/login", Map.of("usuario", datos.get("email"), "password", "clave-segura")).statusCode());
+        var vista = get("/entidad/mis-datos");
+        assertEquals(200, vista.statusCode());
+        assertTrue(vista.body().contains("value=\"-34.6037\""));
+        assertFalse(vista.body().contains("name=\"razonSocial\""));
+        assertFalse(vista.body().contains("name=\"email\""));
+
+        Map<String, String> cambios = new HashMap<>(Map.of("direccion", "Calle 999", "latitud", "0", "longitud", "-60.5",
+                "telefono", "", "correos", "nueva@example.org", "razonSocial", "Otro nombre", "email", "otro@example.org"));
+        var guardado = post("/entidad/mis-datos", cambios);
+        assertEquals(303, guardado.statusCode(), guardado.body());
+        var actualizada = get("/entidad/mis-datos").body();
+        assertTrue(actualizada.contains("Datos actualizados."));
+        assertTrue(actualizada.contains("value=\"0.0\""));
+
+        cambios.put("direccion", "No se guarda");
+        cambios.put("latitud", "95");
+        var rechazado = post("/entidad/mis-datos", cambios);
+        assertEquals(400, rechazado.statusCode());
+        assertTrue(rechazado.body().contains("role=\"alert\""));
+        assertTrue(rechazado.body().contains("value=\"No se guarda\""));
+
+        enBase(usuario -> {
+            var entidad = new EntidadBeneficiariaRepository().buscarPorUsuario(usuario.getId()).orElseThrow();
+            assertEquals("Asociación", entidad.getRazonSocial());
+            assertEquals("Calle 999", entidad.getDireccion());
+            assertEquals(0.0, entidad.getLatitud());
+            assertEquals(-60.5, entidad.getLongitud());
+            assertEquals("", entidad.getTelefono());
+            assertEquals(List.of("nueva@example.org"), entidad.getCorreosRepresentantes());
+        }, datos.get("email"));
+    }
+
+    @Test
     void conservaCamposYEscapaHtmlAlMostrarUnError() throws Exception {
         Map<String, String> datos = formulario("HUMANA");
         datos.put("nombre", "<script>alert(1)</script>");
