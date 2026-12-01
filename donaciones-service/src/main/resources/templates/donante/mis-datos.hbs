@@ -1,0 +1,80 @@
+{{!-- Mis datos de la persona donante. "esHumana" decide qué campos propios se ven --}}
+{{#partial "contenido"}}
+    <div class="encabezado">
+        <h1>{{titulo}}</h1>
+        <p class="muted">Los datos de tu cuenta. {{#if esHumana}}El nombre, el apellido, el documento{{else}}La razón social, el tipo, el CUIT{{/if}} y el correo de la cuenta no se pueden modificar.</p>
+    </div>
+
+    <form class="card" action="/donante/mis-datos" method="post">
+        {{#if error}}<p class="error-form" role="alert">{{error}}</p>{{/if}}
+
+        {{!-- Datos fijos: se muestran como texto, sin campo que viaje al servidor --}}
+        <div class="f2">
+            {{#if esHumana}}
+                <div>
+                    <p class="subtitulo">Nombre</p>
+                    <p>{{nombre}}</p>
+                </div>
+                <div>
+                    <p class="subtitulo">Apellido</p>
+                    <p>{{apellido}}</p>
+                </div>
+            {{else}}
+                <div>
+                    <p class="subtitulo">Razón social</p>
+                    <p>{{nombre}}</p>
+                </div>
+                <div>
+                    <p class="subtitulo">Tipo</p>
+                    <p>{{tipoJuridica}}</p>
+                </div>
+            {{/if}}
+            <div>
+                <p class="subtitulo">{{tipoDoc}}</p>
+                <p>{{documento}}</p>
+            </div>
+            <div>
+                <p class="subtitulo">Correo electrónico de la cuenta</p>
+                <p>{{email}}</p>
+            </div>
+        </div>
+
+        {{#if esHumana}}
+            <div class="f2">
+                <label>Edad (opcional)<input name="edad" type="number" min="0" max="100" value="{{edad}}"></label>
+                <label>Género
+                    <select name="genero">
+                        {{!-- Las cuentas cargadas sin género pueden seguir sin él --}}
+                        {{#if sinGenero}}<option value="">Sin especificar</option>{{/if}}
+                        <option value="FEMENINO" {{#if (eq genero "FEMENINO")}}selected{{/if}}>Femenino</option>
+                        <option value="MASCULINO" {{#if (eq genero "MASCULINO")}}selected{{/if}}>Masculino</option>
+                        <option value="NO_BINARIO" {{#if (eq genero "NO_BINARIO")}}selected{{/if}}>No binario</option>
+                    </select>
+                </label>
+            </div>
+            <label>Dirección (opcional)<input name="direccion" value="{{direccion}}" maxlength="255"></label>
+        {{else}}
+            <label>Rubro (opcional)<input name="rubro" value="{{rubro}}" maxlength="255"></label>
+            <p class="hint">La administración gestiona las personas representantes habilitadas.</p>
+        {{/if}}
+
+        <fieldset>
+            <legend>Medios de contacto</legend>
+            <label>Teléfono para SMS (opcional)<input name="telefono" type="tel" value="{{telefono}}" maxlength="20" placeholder="+54 9 11 5555-5555" pattern="\+54 ?9[\d \-]{10,15}" title="Con código de país y 9, sin 0 ni 15. Ej: +54 9 11 5555-5555"></label>
+            {{#if whatsapp}}<p class="hint">WhatsApp registrado: {{whatsapp}}</p>{{/if}}
+            <p class="subtitulo">Medio predeterminado para las notificaciones</p>
+            <div class="row">
+                <label class="radio"><input type="radio" name="medio" value="EMAIL" {{#if (eq medio "EMAIL")}}checked{{/if}} required>Correo</label>
+                <label class="radio"><input type="radio" name="medio" value="SMS" {{#if (eq medio "SMS")}}checked{{/if}}>SMS</label>
+                {{#if whatsapp}}<label class="radio"><input type="radio" name="medio" value="WHATSAPP" {{#if (eq medio "WHATSAPP")}}checked{{/if}}>WhatsApp</label>{{/if}}
+            </div>
+        </fieldset>
+
+        <div class="row acciones">
+            <a class="btn2" href="/donante/mis-datos">Descartar cambios</a>
+            <button class="btn" type="submit">Guardar cambios</button>
+        </div>
+    </form>
+{{/partial}}
+
+{{> layout}}

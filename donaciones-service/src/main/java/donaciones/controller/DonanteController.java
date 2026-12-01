@@ -22,6 +22,8 @@ import donaciones.domain.notificacion.ContactoPorWhatsApp;
 import donaciones.domain.cargaCSV.ImportadorPersonas;
 import donaciones.domain.cargaCSV.MapeoCsvEnPersonaException;
 import donaciones.domain.cargaCSV.ResultadoImportacion;
+import donaciones.web.CamposFormulario;
+import donaciones.web.SesionUsuario;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -257,6 +259,135 @@ public class DonanteController {
     model.put("seccion", "donantes");
     model.put("donante", detalle);
     return model;
+  }
+
+  public Map<String, Object> misDatos(Context ctx) {
+    Persona persona = personaDeLaSesion(ctx);
+    Map<String, Object> model = modeloMisDatos(ctx, persona);
+    if (persona instanceof PersonaHumana humana) {
+      // Como texto, porque una edad 0 en Handlebars cuenta como falsa
+      model.put("edad", Objects.toString(humana.getEdad(), ""));
+      model.put("genero", humana.getGenero() == null ? "" : humana.getGenero().name());
+      model.put("direccion", humana.getDireccion());
+    } else if (persona instanceof PersonaJuridica juridica) {
+      model.put("rubro", juridica.getRubro());
+    }
+    model.put("telefono", primerValor(persona, ContactoPorSMS.class));
+    Contacto preferido = persona.getMedioPredeterminado();
+    model.put("medio", preferido instanceof ContactoPorSMS ? "SMS"
+        : preferido instanceof ContactoPorWhatsApp ? "WHATSAPP" : "EMAIL");
+    return model;
+  }
+
+  public void actualizarMisDatos(Context ctx) {
+    Persona persona = personaDeLaSesion(ctx);
+    try {
+      guardarMisDatos(ctx, persona);
+    } catch (IllegalArgumentException e) {
+      Map<String, Object> model = modeloMisDatos(ctx, persona);
+      // Se conserva lo que se había escrito
+      for (String campo : List.of("edad", "genero", "direccion", "rubro", "telefono", "medio")) {
+        model.put(campo, Objects.requireNonNullElse(ctx.formParam(campo), ""));
+      }
+      model.put("error", e.getMessage());
+      ctx.status(HttpStatus.BAD_REQUEST).render("donante/mis-datos", model);
+      return;
+    }
+    ctx.sessionAttribute("aviso", "Datos actualizados.");
+    ctx.redirect("/donante/mis-datos", HttpStatus.SEE_OTHER);
+  }
+
+  // Primero se valida todo, así un error no deja la persona modificada a medias.
+  // Nombre, apellido, tipo, documento y correo de la cuenta no se leen del formulario: no se pueden cambiar
+  private void guardarMisDatos(Context ctx, Persona persona) {
+    String telefono = CamposFormulario.campo(ctx, "telefono");
+    String medio = CamposFormulario.campo(ctx, "medio");
+    Class<? extends Contacto> tipoPreferido = switch (medio) {
+      case "EMAIL" -> ContactoPorEmail.class;
+      case "SMS" -> ContactoPorSMS.class;
+      case "WHATSAPP" -> ContactoPorWhatsApp.class;
+      default -> throw new IllegalArgumentException("Elegí un medio de contacto válido.");
+    };
+    if (medio.equals("SMS") && telefono.isEmpty()) {
+      throw new IllegalArgumentException("Completá el teléfono del medio de contacto elegido.");
+    }
+    // El teléfono es el único contacto que se edita: el de los otros medios tiene que existir
+    if (!medio.equals("SMS") && persona.getContactos().stream().noneMatch(tipoPreferido::isInstance)) {
+      throw new IllegalArgumentException("Elegí un medio de contacto válido.");
+    }
+
+    if (persona instanceof PersonaHumana humana) {
+      Integer edad = leerEdad(ctx);
+      String textoGenero = CamposFormulario.campo(ctx, "genero");
+      Genero genero = humana.getGenero();
+      if (!textoGenero.isEmpty()) {
+        try {
+          genero = Genero.valueOf(textoGenero);
+        } catch (IllegalArgumentException e) {
+          throw new IllegalArgumentException("Elegí un género válido.");
+        }
+      }
+      humana.actualizarPerfil(edad, genero, CamposFormulario.campo(ctx, "direccion"));
+    } else if (persona instanceof PersonaJuridica juridica) {
+      juridica.actualizarRubro(CamposFormulario.campo(ctx, "rubro"));
+    }
+
+    persona.actualizarTelefonoSms(telefono);
+    // Si el preferido ya era de ese medio, se mantiene (puede haber más de uno)
+    if (!tipoPreferido.isInstance(persona.getMedioPredeterminado())) {
+      persona.setMedioPredeterminado(persona.getContactos().stream()
+          .filter(tipoPreferido::isInstance)
+          .findFirst()
+          .orElseThrow());
+    }
+  }
+
+  private static Integer leerEdad(Context ctx) {
+    String texto = CamposFormulario.campo(ctx, "edad");
+    if (texto.isEmpty()) return null;
+    int edad;
+    try {
+      edad = Integer.parseInt(texto);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("La edad debe ser un número entero.");
+    }
+    if (edad < 0 || edad > 100) throw new IllegalArgumentException("La edad debe estar entre 0 y 100.");
+    return edad;
+  }
+
+  // Lo que la pantalla muestra siempre, incluidos los datos que no se editan
+  private Map<String, Object> modeloMisDatos(Context ctx, Persona persona) {
+    Map<String, Object> model = new HashMap<>();
+    model.put("titulo", "Mis datos");
+    model.put("rol", "donante");
+    model.put("seccion", "mis-datos");
+    model.put("nombre", persona.getNombre());
+    model.put("tipoDoc", persona.getTipoDoc() == null ? "Documento" : persona.getTipoDoc().name());
+    model.put("documento", persona.getDocumento());
+    model.put("email", SesionUsuario.actual(ctx).getNombreUsuario());
+    model.put("whatsapp", primerValor(persona, ContactoPorWhatsApp.class));
+    if (persona instanceof PersonaHumana humana) {
+      model.put("esHumana", true);
+      model.put("apellido", humana.getApellido());
+      model.put("sinGenero", humana.getGenero() == null);
+    } else if (persona instanceof PersonaJuridica juridica) {
+      model.put("esHumana", false);
+      model.put("tipoJuridica", razonSocialTexto(juridica.getRazonSocial()));
+    }
+    return model;
+  }
+
+  private static String primerValor(Persona persona, Class<? extends Contacto> tipo) {
+    return persona.getContactos().stream()
+        .filter(tipo::isInstance)
+        .map(Contacto::getValor)
+        .findFirst()
+        .orElse("");
+  }
+
+  private Persona personaDeLaSesion(Context ctx) {
+    return personasRepository.buscarPorUsuario(ctx.sessionAttribute(SesionUsuario.USUARIO_ID))
+        .orElseThrow(NotFoundResponse::new);
   }
 
   private static boolean coincideBusqueda(Persona persona, String busqueda) {

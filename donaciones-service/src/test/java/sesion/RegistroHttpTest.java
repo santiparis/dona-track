@@ -84,7 +84,7 @@ class RegistroHttpTest {
         app.before(ctx -> transaccion.abrir());
         app.after(ctx -> transaccion.cerrar(ctx.statusCode()));
         new Router(new DonacionController(new DonacionRepository(), new RepositorioPersonas(), null, null, logistica, fotos),
-                org.mockito.Mockito.mock(donaciones.controller.DonanteController.class),
+                new donaciones.controller.DonanteController(new RepositorioPersonas(), null),
                 new EntidadesBeneficiariasController(new EntidadBeneficiariaRepository()),
                 org.mockito.Mockito.mock(donaciones.controller.AsignacionesController.class),
                 new donaciones.controller.CamionesController(null, new DonacionRepository(), null),
@@ -241,6 +241,76 @@ class RegistroHttpTest {
             assertEquals(-60.5, entidad.getLongitud());
             assertEquals("", entidad.getTelefono());
             assertEquals(List.of("nueva@example.org"), entidad.getCorreosRepresentantes());
+        }, datos.get("email"));
+    }
+
+    @Test
+    void laPersonaHumanaEditaSusDatosPeroNoSuIdentidad() throws Exception {
+        Map<String, String> datos = formulario("HUMANA");
+        assertRegistroExitoso(post("/usuarios", datos));
+        assertEquals(303, post("/login", Map.of("usuario", datos.get("email"), "password", "clave-segura")).statusCode());
+        var vista = get("/donante/mis-datos");
+        assertEquals(200, vista.statusCode());
+        for (String fijo : List.of("nombre", "apellido", "documento", "email")) {
+            assertFalse(vista.body().contains("name=\"" + fijo + "\""), fijo);
+        }
+
+        Map<String, String> cambios = new HashMap<>(Map.of("edad", "0", "genero", "FEMENINO", "direccion", "Calle 999",
+                "telefono", "+54 9 11 5555-5555", "medio", "SMS", "nombre", "Otro", "documento", "99999999"));
+        var guardado = post("/donante/mis-datos", cambios);
+        assertEquals(303, guardado.statusCode(), guardado.body());
+        var actualizada = get("/donante/mis-datos").body();
+        assertTrue(actualizada.contains("Datos actualizados."));
+        assertTrue(actualizada.contains("name=\"edad\" type=\"number\" min=\"0\" max=\"100\" value=\"0\""));
+
+        // Sin teléfono no se puede preferir SMS, y no se guarda nada del envío rechazado
+        cambios.put("telefono", "");
+        cambios.put("direccion", "No se guarda");
+        var rechazado = post("/donante/mis-datos", cambios);
+        assertEquals(400, rechazado.statusCode());
+        assertTrue(rechazado.body().contains("role=\"alert\""));
+        enBase(usuario -> {
+            var persona = (PersonaHumana) new RepositorioPersonas().buscarPorUsuario(usuario.getId()).orElseThrow();
+            assertEquals("Ana", persona.getNombre());
+            assertEquals("12345678", persona.getDocumento());
+            assertEquals(0, persona.getEdad());
+            assertEquals(Genero.FEMENINO, persona.getGenero());
+            assertEquals("Calle 999", persona.getDireccion());
+            assertEquals(2, persona.getContactos().size());
+            assertEquals("+54 9 11 5555-5555", persona.getMedioPredeterminado().getValor());
+        }, datos.get("email"));
+
+        // Al volver al correo y borrar el teléfono, se quita el contacto de SMS
+        cambios.put("medio", "EMAIL");
+        assertEquals(303, post("/donante/mis-datos", cambios).statusCode());
+        enBase(usuario -> {
+            var persona = new RepositorioPersonas().buscarPorUsuario(usuario.getId()).orElseThrow();
+            assertEquals(1, persona.getContactos().size());
+            assertEquals(datos.get("email"), persona.getMedioPredeterminado().getValor());
+        }, datos.get("email"));
+    }
+
+    @Test
+    void laPersonaJuridicaEditaSuRubroPeroNoSuIdentidad() throws Exception {
+        Map<String, String> datos = formulario("JURIDICA");
+        assertRegistroExitoso(post("/usuarios", datos));
+        assertEquals(303, post("/login", Map.of("usuario", datos.get("email"), "password", "clave-segura")).statusCode());
+        var vista = get("/donante/mis-datos");
+        assertEquals(200, vista.statusCode());
+        for (String fijo : List.of("razonSocial", "tipoJuridica", "documento", "email")) {
+            assertFalse(vista.body().contains("name=\"" + fijo + "\""), fijo);
+        }
+
+        var guardado = post("/donante/mis-datos", Map.of("rubro", "Alimentos", "telefono", "", "medio", "EMAIL",
+                "razonSocial", "Otra", "tipoJuridica", "EMPRESA", "documento", "99999999"));
+        assertEquals(303, guardado.statusCode(), guardado.body());
+        assertEquals(400, post("/donante/mis-datos", Map.of("rubro", "x", "telefono", "", "medio", "WHATSAPP")).statusCode());
+        enBase(usuario -> {
+            var persona = (PersonaJuridica) new RepositorioPersonas().buscarPorUsuario(usuario.getId()).orElseThrow();
+            assertEquals("Asociación", persona.getNombre());
+            assertEquals(RazonSocial.ONG, persona.getRazonSocial());
+            assertEquals("12345678", persona.getDocumento());
+            assertEquals("Alimentos", persona.getRubro());
         }, datos.get("email"));
     }
 

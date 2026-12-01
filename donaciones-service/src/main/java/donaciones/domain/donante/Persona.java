@@ -2,10 +2,12 @@ package donaciones.domain.donante;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import donaciones.domain.notificacion.Contacto;
+import donaciones.domain.notificacion.ContactoPorSMS;
 import donaciones.domain.notificacion.Notificable;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import javax.persistence.*;
 import org.hibernate.annotations.Where;
 
@@ -82,6 +84,17 @@ public abstract class Persona implements Notificable {
                 this.contactos.add(nuevoContacto);
             }
         });
+    }
+
+    // Cambia el número de SMS; los demás contactos quedan igual. Vacío quita el que había
+    public void actualizarTelefonoSms(String telefono) {
+        Contacto actual = this.contactos.stream()
+            .filter(ContactoPorSMS.class::isInstance)
+            .findFirst()
+            .orElse(null);
+        if (Objects.equals(actual == null ? "" : actual.getValor(), telefono)) return;
+        if (actual != null) this.contactos.remove(actual);
+        if (!telefono.isEmpty()) agregarContactos(List.of(new ContactoPorSMS(telefono)));
     }
 
     public Contacto getMedioPredeterminado() {

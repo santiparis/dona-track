@@ -50,6 +50,13 @@ public class PersonaHumana extends Persona {
         return direccion;
     }
 
+    // Lo que la persona puede cambiar desde Mis datos. A diferencia de la actualización parcial, un nulo borra el dato
+    public void actualizarPerfil(Integer edad, Genero genero, String direccion) {
+        this.edad = edad;
+        this.genero = genero;
+        this.direccion = direccion;
+    }
+
     @Override
     public void actualizarseDesde(Persona personaConNuevosDatos) {
         if (personaConNuevosDatos instanceof PersonaHumana nuevosDatos) {

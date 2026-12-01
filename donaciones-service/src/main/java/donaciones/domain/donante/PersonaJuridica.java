@@ -43,6 +43,10 @@ public class PersonaJuridica extends Persona {
         return representantesHabilitados;
     }
 
+    public void actualizarRubro(String rubro) {
+        this.rubro = rubro;
+    }
+
     @Override
     public void actualizarseDesde(Persona personaConNuevosDatos) {
         if (personaConNuevosDatos instanceof PersonaJuridica nuevosDatos) {

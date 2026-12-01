@@ -68,6 +68,8 @@ public class Router {
     app.get("/usuarios/nuevo", ctx -> ctx.render("sesion/registro", sesionController.registro(ctx)));
     app.post("/usuarios", sesionController::registrar);
 
+    app.get("/donante/mis-datos", ctx -> ctx.render("donante/mis-datos", donanteController.misDatos(ctx)));
+    app.post("/donante/mis-datos", donanteController::actualizarMisDatos);
     app.get("/donante/donaciones", ctx -> ctx.render("donante/donaciones", donacionController.misDonaciones(ctx)));
     app.get("/donante/donaciones/{id}/fotos/{foto}", donacionController::fotoDonante);
     app.get("/donante/donaciones/{id}/foto-bien", donacionController::fotoBienDonante);
