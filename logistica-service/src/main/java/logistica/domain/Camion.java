@@ -49,6 +49,9 @@ public class Camion {
 
   private double velocidad = 0;
 
+  // Porcentaje recorrido de la ruta actual. Integer para que la columna admita nulos en filas ya cargadas
+  private Integer avance = 0;
+
   @Enumerated(EnumType.STRING)
   @Column(name = "estado", nullable = false)
   private EstadoCamion estado;
@@ -82,6 +85,17 @@ public class Camion {
     this.localizacion = nuevaLocalizacion;
     this.velocidad = nuevaVelocidad;
     this.ultimaActualizacion = LocalDateTime.now(); // Marca de tiempo actual al reportar
+  }
+
+  public void actualizarAvance(int nuevoAvance) {
+    if (nuevoAvance < 0 || nuevoAvance > 100) {
+      throw new IllegalArgumentException("El avance debe estar entre 0 y 100");
+    }
+    this.avance = nuevoAvance;
+  }
+
+  public int getAvance() {
+    return avance == null ? 0 : avance;
   }
 
   public void actualizarDatos(String nuevaPatente,

@@ -15,6 +15,11 @@
                 <h2>Entidad beneficiaria</h2>
                 <label>Razón social<input name="razonSocial" value="{{razonSocial}}" maxlength="255" required></label>
                 <label>Dirección completa<input name="direccion" value="{{direccion}}" maxlength="255" required></label>
+                <div class="f2">
+                    <label>Latitud<input name="latitud" type="number" value="{{latitud}}" min="-90" max="90" step="any" placeholder="-34.6037" required></label>
+                    <label>Longitud<input name="longitud" type="number" value="{{longitud}}" min="-180" max="180" step="any" placeholder="-58.3816" required></label>
+                </div>
+                <p class="hint">Se usan para ubicar tu entidad en los mapas. En <a href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps</a>, hacé clic derecho sobre tu entidad: el primer renglón del menú muestra la latitud y la longitud, en ese orden.</p>
                 <label>Correo electrónico de la cuenta<input name="email" type="email" value="{{email}}" autocomplete="username" maxlength="254" required></label>
                 <label>Teléfono<input name="telefono" type="tel" value="{{telefono}}" maxlength="20" placeholder="+54 9 11 5555-5555" pattern="\+54 ?9[\d \-]{10,15}" title="Con código de país y 9, sin 0 ni 15. Ej: +54 9 11 5555-5555"></label>
                 <label>Correos de representantes (opcional)<textarea name="correos" maxlength="5000">{{correos}}</textarea><span class="hint">Podés dejar este campo vacío o separar los correos con comas, punto y coma o saltos de línea.</span></label>

@@ -138,7 +138,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"razonSocial\": \"Comedor Prueba\",\n  \"direccion\": \"Av. Integracion 123\",\n  \"telefono\": \"1122334455\",\n  \"correosRepresentantes\": [\n    \"contacto@comedorprueba.com\"\n  ]\n}"
+              "raw": "{\n  \"razonSocial\": \"Comedor Prueba\",\n  \"direccion\": \"Av. Integracion 123\",\n  \"latitud\": -34.6037,\n  \"longitud\": -58.3816,\n  \"telefono\": \"1122334455\",\n  \"correosRepresentantes\": [\n    \"contacto@comedorprueba.com\"\n  ]\n}"
             },
             "url": "http://localhost:8081/api/entidades-beneficiarias"
           },

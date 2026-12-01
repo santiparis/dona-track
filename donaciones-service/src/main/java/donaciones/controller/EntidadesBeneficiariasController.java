@@ -51,7 +51,9 @@ public class EntidadesBeneficiariasController {
   public void postEntidadBeneficiaria(Context ctx) {
     try {
       EntidadBeneficiariaDTO dto = ctx.bodyAsClass(EntidadBeneficiariaDTO.class);
-      entidadesRepository.guardar(new EntidadBeneficiaria(dto.razonSocial(), dto.direccion(), dto.telefono(), dto.correosRepresentantes()));
+      EntidadBeneficiaria entidad = new EntidadBeneficiaria(dto.razonSocial(), dto.direccion(), dto.telefono(), dto.correosRepresentantes());
+      entidad.ubicarEn(dto.latitud(), dto.longitud());
+      entidadesRepository.guardar(entidad);
       ctx.status(HttpStatus.CREATED).result("Entidad Beneficiaria recibida y guardada");
     } catch (IllegalArgumentException e) {
       logger.warn("Error de validacion al crear entidad beneficiaria: {}", e.getMessage());
@@ -67,9 +69,13 @@ public class EntidadesBeneficiariasController {
       Long id = Long.parseLong(ctx.pathParam("id"));
       EntidadBeneficiariaDTO dto = ctx.bodyAsClass(EntidadBeneficiariaDTO.class);
       EntidadBeneficiaria entidad = buscarEntidadParaActualizar(id);
+      entidad.ubicarEn(dto.latitud(), dto.longitud());
       entidad.actualizarDatos(dto.razonSocial(), dto.direccion(), dto.telefono(), dto.correosRepresentantes());
       entidadesRepository.guardar(entidad);
       ctx.result("Entidad beneficiaria actualizada");
+    } catch (CoordenadasInvalidasException e) {
+      logger.warn("Coordenadas invalidas al actualizar entidad beneficiaria: {}", e.getMessage());
+      ctx.status(HttpStatus.BAD_REQUEST).result("Error: " + e.getMessage());
     } catch (IllegalArgumentException e) {
       logger.warn("Error al actualizar entidad beneficiaria: {}", e.getMessage());
       ctx.status(HttpStatus.NOT_FOUND).result(e.getMessage());
@@ -84,9 +90,13 @@ public class EntidadesBeneficiariasController {
       Long id = Long.parseLong(ctx.pathParam("id"));
       EntidadBeneficiariaPatchDTO dto = ctx.bodyAsClass(EntidadBeneficiariaPatchDTO.class);
       EntidadBeneficiaria entidad = buscarEntidadParaActualizar(id);
+      entidad.ubicarEn(dto.latitud(), dto.longitud());
       entidad.actualizarDatos(dto.razonSocial(), dto.direccion(), dto.telefono(), dto.correosRepresentantes());
       entidadesRepository.guardar(entidad);
       ctx.result("Entidad beneficiaria actualizada parcialmente");
+    } catch (CoordenadasInvalidasException e) {
+      logger.warn("Coordenadas invalidas al actualizar parcialmente entidad beneficiaria: {}", e.getMessage());
+      ctx.status(HttpStatus.BAD_REQUEST).result("Error: " + e.getMessage());
     } catch (IllegalArgumentException e) {
       logger.warn("Error al actualizar parcialmente entidad beneficiaria: {}", e.getMessage());
       ctx.status(HttpStatus.NOT_FOUND).result(e.getMessage());

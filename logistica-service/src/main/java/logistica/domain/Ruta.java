@@ -78,6 +78,10 @@ public class Ruta {
       throw new IllegalStateException("No se puede iniciar una ruta desde " + estado);
     }
     this.estado = EstadoRuta.EN_CURSO;
+    // Hasta el primer reporte del GPS el camión figura saliendo del depósito, sin arrastrar
+    // la posición ni el 100% de la ruta anterior
+    this.camion.actualizarLocalizacion(Coordenadas.DEPOSITO, 0);
+    this.camion.actualizarAvance(0);
     for (Entrega entrega : entregas) {
       entrega.iniciarTraslado();
     }

@@ -103,6 +103,9 @@ public class CamionesController {
           .orElseThrow(() -> new NoSuchElementException("Camión inexistente"));
 
       camion.actualizarLocalizacion(new Coordenadas(dto.latitud(), dto.longitud()), dto.velocidad());
+      if (dto.avance() != null) {
+        camion.actualizarAvance(dto.avance());
+      }
 
       // Al estar dentro de una transacción activa en Javalin/JPA, el cambio sobre la entidad
       // se persiste automáticamente, actualizando coordenadas, velocidad y ultimaActualizacion.

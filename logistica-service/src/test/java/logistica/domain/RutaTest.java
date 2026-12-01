@@ -45,6 +45,21 @@ public class RutaTest {
   }
 
   @Test
+  void iniciarDejaElAvanceDelCamionEnCero() {
+    camion.actualizarAvance(100);
+    ruta.iniciar();
+    assertEquals(0, camion.getAvance());
+  }
+
+  @Test
+  void iniciarUbicaAlCamionEnElDeposito() {
+    camion.actualizarLocalizacion(new Coordenadas(-34.9214, -57.9545), 45);
+    ruta.iniciar();
+    assertEquals(Coordenadas.DEPOSITO, camion.getLocalizacion());
+    assertEquals(0, camion.getVelocidad());
+  }
+
+  @Test
   void asignarleUnaRutaOcupaAlCamion() {
     assertFalse(camion.estaDisponible());
   }

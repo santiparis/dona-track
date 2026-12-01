@@ -19,6 +19,9 @@ public class EntidadBeneficiaria implements Notificable {
     @Column(name = "razon_social") private String razonSocial;
     @Column(name = "direccion") private String direccion;
     @Column(name = "telefono") private String telefono;
+    // Nulas en las entidades que se cargaron sin ubicación: esas no tienen marcador en los mapas
+    @Column(name = "latitud") private Double latitud;
+    @Column(name = "longitud") private Double longitud;
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "usuario_id", unique = true)
     private Usuario usuario;
@@ -104,6 +107,37 @@ public class EntidadBeneficiaria implements Notificable {
 
     public String getTelefono() {
         return this.telefono;
+    }
+
+    public Double getLatitud() {
+        return this.latitud;
+    }
+
+    public Double getLongitud() {
+        return this.longitud;
+    }
+
+    public boolean tieneUbicacion() {
+        return this.latitud != null && this.longitud != null;
+    }
+
+    // Las coordenadas van siempre de a par; si no llega ninguna, se conserva la ubicación que ya tenía
+    public void ubicarEn(Double latitud, Double longitud) {
+        if (latitud == null && longitud == null) {
+            return;
+        }
+        if (latitud == null || longitud == null) {
+            throw new CoordenadasInvalidasException("La latitud y la longitud se cargan juntas.");
+        }
+        // Negado para que también se rechace NaN
+        if (!(latitud >= -90 && latitud <= 90)) {
+            throw new CoordenadasInvalidasException("La latitud debe estar entre -90 y 90.");
+        }
+        if (!(longitud >= -180 && longitud <= 180)) {
+            throw new CoordenadasInvalidasException("La longitud debe estar entre -180 y 180.");
+        }
+        this.latitud = latitud;
+        this.longitud = longitud;
     }
 
     public List<String> getCorreosRepresentantes() {

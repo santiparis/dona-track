@@ -106,13 +106,13 @@
                         <tr{{#if tieneUbicacion}} data-marcador="camion" data-lat="{{latitud}}" data-lng="{{longitud}}"{{/if}}>
                             <td>{{patente}}<template>
                                 <h3>Camión {{patente}}</h3>
-                                <p class="muted">Avance: {{avance}}</p>
+                                <p class="muted">Avance: {{#if completado}}<span class="chip ok">{{avance}}%</span>{{else}}{{avance}}%{{/if}}</p>
                                 <p class="muted">Ubicación: {{latitud}}, {{longitud}}</p>
                                 <p class="muted">Última actualización: {{actualizacion}}</p>
                             </template></td>
                             <td>{{donacion}}</td>
                             <td>{{destino}}</td>
-                            <td>{{avance}}</td>
+                            <td>{{#if completado}}<span class="chip ok">{{avance}}%</span>{{else}}{{avance}}%{{/if}}</td>
                             <td>{{#if tieneUbicacion}}{{latitud}}, {{longitud}}{{else}}Sin ubicación{{/if}}</td>
                             <td>{{#if tieneUbicacion}}{{velocidad}}{{else}}—{{/if}}</td>
                             <td>{{actualizacion}}</td>

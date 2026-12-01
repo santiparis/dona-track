@@ -1,12 +1,12 @@
 package donaciones.controller;
 
+import donaciones.domain.EntidadBeneficiaria;
 import donaciones.domain.Donacion;
 import donaciones.domain.EstadoDonacion;
 import donaciones.grpc.LogisticaGrpcClient;
 import donaciones.repository.DonacionRepository;
 import donaciones.retrofit_client.LogisticaAPICalls;
 import donaciones.retrofit_client.LogisticaAPICalls.RutaLogistica;
-import donaciones.web.DatosMock;
 import donaciones.web.SesionUsuario;
 import io.grpc.StatusRuntimeException;
 import io.javalin.http.Context;
@@ -234,7 +234,6 @@ public class CamionesController {
 
     model.put("subtitulo", "Camiones en camino con donaciones para tu entidad.");
     model.put("textoMapa", "Un marcador por camión y la ubicación de tu entidad");
-    model.put("entidad", DatosMock.entidad());   // MOCK: EntidadBeneficiaria todavía no tiene coordenadas
 
     List<Donacion> donacionesEnTraslado = donacionRepository.buscarPorUsuarioEntidad(ctx.sessionAttribute(SesionUsuario.USUARIO_ID));
 
@@ -254,6 +253,16 @@ public class CamionesController {
     }
 
     model.put("camiones", camiones);
+    // Todas las donaciones son de la entidad de la sesión, así que cualquiera sirve para ubicarla
+    donacionesEnTraslado.stream()
+        .map(Donacion::getEntidadBeneficiaria)
+        .filter(EntidadBeneficiaria::tieneUbicacion)
+        .findFirst()
+        .ifPresent(entidad -> model.put("entidad", Map.of(
+            "nombre", Objects.toString(entidad.getRazonSocial(), ""),
+            "direccion", Objects.toString(entidad.getDireccion(), ""),
+            "latitud", entidad.getLatitud(),
+            "longitud", entidad.getLongitud())));
     return model;
   }
 
@@ -267,7 +276,8 @@ public class CamionesController {
         "patente", ubicacion.getPatente(),
         "donacion", donacion.getBien().getSubcategoria().nombre() + " · " + donacion.getBien().getCantidad() + " " + donacion.getBien().getUnidad(),
         "destino", donacion.getEntidadBeneficiaria().getRazonSocial(),
-        "avance", "—",   // logística no informa el avance de la ruta
+        "avance", ubicacion.getAvance(),
+        "completado", ubicacion.getAvance() == 100,
         "tieneUbicacion", !ubicacion.getUltimaActualizacion().isEmpty(),
         // A 4 decimales (unos 10 metros): el GPS manda valores como -34.308000000000675
         "latitud", Math.round(ubicacion.getLatitud() * 10000) / 10000.0,

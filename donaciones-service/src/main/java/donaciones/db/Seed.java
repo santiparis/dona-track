@@ -148,11 +148,17 @@ public class Seed implements WithSimplePersistenceUnit {
         List.of(correoLosPibes), correoLosPibes);
     losPibes.registrarNecesidad(new Necesidad(null, true, LocalDate.now(), Periodo.MENSUAL, Map.of(Subcategoria.FIDEOS, 100)));
 
+    escuela.ubicarEn(-34.4705, -59.4890);
     persist(escuela);
+    comedor.ubicarEn(-34.3467, -58.7920);
     persist(comedor);
+    tutorias.ubicarEn(-34.9214, -57.9545);
     persist(tutorias);
+    barrioSur.ubicarEn(-34.6624, -58.3650);
     persist(barrioSur);
+    sanJose.ubicarEn(-34.5703, -59.1050);
     persist(sanJose);
+    losPibes.ubicarEn(-34.8069, -58.2760);
     persist(losPibes);
 
     // Donaciones en todos los estados
@@ -299,8 +305,11 @@ public class Seed implements WithSimplePersistenceUnit {
         List.of(correoChanguitos), correoChanguitos);
     changuitos.registrarNecesidad(new Necesidad(null, true, LocalDate.now(), Periodo.SEMANAL, Map.of(Subcategoria.FIDEOS, 80)));
 
+    mitai.ubicarEn(-27.3671, -55.8961);
     persist(mitai);
+    bariloche.ubicarEn(-41.1335, -71.3103);
     persist(bariloche);
+    changuitos.ubicarEn(-24.7883, -65.4106);
     persist(changuitos);
 
     Donacion bancosEntregados = new Donacion(arcos, new Bien(Subcategoria.BANCOS, 30, "unidades", "Bancos escolares", null, EstadoBien.NUEVO, null));

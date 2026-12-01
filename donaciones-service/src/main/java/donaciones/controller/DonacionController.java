@@ -927,7 +927,7 @@ public class DonacionController {
     Map<String, Object> model = new HashMap<>();
     model.put("titulo", "Donaciones entregadas");
     model.put("seccion", "entregadas");
-    // Las coordenadas y la foto de esta vista todavía salen de DatosMock.
+    // La foto de esta vista todavía sale de DatosMock.
     model.put("entregas", DatosMock.donacionesEntregadas(donacionesRepository.buscarPorEstado(EstadoDonacion.ENTREGADA)));
     return model;
   }

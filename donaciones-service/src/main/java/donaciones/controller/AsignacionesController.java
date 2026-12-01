@@ -188,7 +188,7 @@ public class AsignacionesController {
 
     DonacionLogisticaDTO dto = new DonacionLogisticaDTO(
         donacion.getId(), donacion.getBien().getCantidad(), donacion.getBien().getUnidad(),
-        entidad.getDireccion(), nombreEntidad == null ? entidad.getRazonSocial() : nombreEntidad);
+        destinoParaLogistica(entidad), nombreEntidad == null ? entidad.getRazonSocial() : nombreEntidad);
     TransaccionPorRequest.despuesDelCommit(() -> {
       try {
         enviarAsignacionALogistica(dto);
@@ -198,6 +198,11 @@ public class AsignacionesController {
             .result("La asignación se guardó, pero no se pudo informar a logística; revisar antes de reintentar");
       }
     });
+  }
+
+  // "latitud,longitud" es lo que el GPS de Logística sabe ubicar; sin coordenadas va la dirección
+  private static String destinoParaLogistica(EntidadBeneficiaria entidad) {
+    return entidad.tieneUbicacion() ? entidad.getLatitud() + "," + entidad.getLongitud() : entidad.getDireccion();
   }
 
   private void enviarAsignacionALogistica(DonacionLogisticaDTO dto) {

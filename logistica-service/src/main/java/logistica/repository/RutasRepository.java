@@ -82,6 +82,7 @@ public class RutasRepository implements WithSimplePersistenceUnit {
                   .setLongitud(coords != null ? coords.getLongitud() : 0.0)
                   .setVelocidad(camion != null ? camion.getVelocidad() : 0.0)
                   .setUltimaActualizacion(fechaIso)
+                  .setAvance(camion != null ? camion.getAvance() : 0)
                   .build();
             }))
         .toList();

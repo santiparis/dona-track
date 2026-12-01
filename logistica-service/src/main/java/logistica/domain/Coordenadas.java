@@ -9,6 +9,9 @@ import javax.persistence.Embeddable;
 @Embeddable
 public class Coordenadas {
 
+  // De acá salen todas las rutas
+  public static final Coordenadas DEPOSITO = new Coordenadas(-34.598, -58.420);
+
   private double latitud;
   private double longitud;
 

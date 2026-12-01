@@ -129,7 +129,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"razonSocial\": \"{{razonSocial}}\",\n  \"direccion\": \"Av. Integracion 123\",\n  \"telefono\": \"1122334455\",\n  \"correosRepresentantes\": [\"contacto@comedore2e.com\"]\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"razonSocial\": \"{{razonSocial}}\",\n  \"direccion\": \"Av. Integracion 123\",\n  \"latitud\": -34.6037,\n  \"longitud\": -58.3816,\n  \"telefono\": \"1122334455\",\n  \"correosRepresentantes\": [\"contacto@comedore2e.com\"]\n}", "options": { "raw": { "language": "json" } } },
             "url": "{{donacionesBaseUrl}}/entidades-beneficiarias"
           }
         },

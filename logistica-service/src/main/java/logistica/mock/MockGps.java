@@ -47,7 +47,6 @@ public class MockGps {
 
   private static final int INTERVALO_MS = 5000;
   private static final int PASOS_POR_TRAMO = 60;
-  private static final Coordenadas DEPOSITO = new Coordenadas(-34.598, -58.420);
 
   // Direcciones de demostración. También se admite un destino explícito "latitud,longitud".
   private static final Map<String, Coordenadas> DESTINOS_SEED = Map.of(
@@ -126,15 +125,26 @@ public class MockGps {
         }
         return;
       }
-      Coordenadas origen = anterior == null ? DEPOSITO : anterior.posicion();
+      Coordenadas origen = anterior == null ? Coordenadas.DEPOSITO : anterior.posicion();
       tramo = new Tramo(parada.id(), origen, destino.get(), 0);
     }
 
     Coordenadas posicion = tramo.posicion();
-    var reporte = new LocalizacionDTO(posicion.getLatitud(), posicion.getLongitud(), tramo.velocidad());
+    var reporte = new LocalizacionDTO(posicion.getLatitud(), posicion.getLongitud(), tramo.velocidad(),
+        avanceDeRuta(ruta, tramo));
     if (reportar(ruta.camion().patente(), reporte)) {
       tramosPorRuta.put(ruta.id(), tramo);
     }
+  }
+
+  // Todos los tramos duran lo mismo, así que cada parada pesa igual. Las paradas que ya no están en
+  // traslado cuentan como recorridas. La división entera hace que 100 aparezca recién al llegar al final
+  private static int avanceDeRuta(RutaGps ruta, Tramo tramo) {
+    long recorridas = ruta.entregas().stream()
+        .filter(parada -> parada.estado() != EstadoEntrega.EN_TRASLADO)
+        .count();
+    return (int) ((recorridas * PASOS_POR_TRAMO + tramo.paso()) * 100
+        / (ruta.entregas().size() * PASOS_POR_TRAMO));
   }
 
   private static Optional<Coordenadas> resolverDestino(String destino) {

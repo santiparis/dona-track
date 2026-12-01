@@ -37,6 +37,7 @@ message UbicacionCamion {
   double longitud = 4;
   double velocidad = 5;
   string ultimaActualizacion = 6;   // ISO-8601, como fechaEntrega
+  int32 avance = 7;                 // Porcentaje recorrido de la ruta, de 0 a 100
 }
 
 message UbicacionCamionesResponse {

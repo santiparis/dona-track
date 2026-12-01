@@ -171,14 +171,24 @@ public class SesionController {
     EntidadBeneficiaria entidad = new EntidadBeneficiaria(obligatorio(ctx, "razonSocial", "La razón social"),
         obligatorio(ctx, "direccion", "La dirección"), campo(ctx, "telefono"), correos,
         List.of(contacto), contacto, usuario);
+    entidad.ubicarEn(coordenada(ctx, "latitud", "La latitud"), coordenada(ctx, "longitud", "La longitud"));
     new EntidadBeneficiariaRepository().guardar(entidad);
+  }
+
+  private double coordenada(Context ctx, String nombre, String etiqueta) {
+    try {
+      // Se acepta la coma decimal
+      return Double.parseDouble(obligatorio(ctx, nombre, etiqueta).replace(',', '.'));
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException(etiqueta + " debe ser un número, por ejemplo -34.6037.");
+    }
   }
 
   private void mostrarErrorRegistro(Context ctx, int estado, String error) {
     Map<String, Object> model = registro(ctx);
     // Se conservan los datos del formulario, nunca las contraseñas.
     for (String campo : List.of("nombre", "apellido", "documento", "edad", "genero", "direccion",
-        "razonSocial", "tipoJuridica", "rubro", "email", "telefono", "medio", "correos")) {
+        "razonSocial", "tipoJuridica", "rubro", "email", "telefono", "medio", "correos", "latitud", "longitud")) {
       model.put(campo, Objects.requireNonNullElse(ctx.formParam(campo), ""));
     }
     String tipo = ctx.formParam("tipo");

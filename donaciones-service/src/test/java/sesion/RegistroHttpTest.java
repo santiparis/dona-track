@@ -165,6 +165,8 @@ class RegistroHttpTest {
             var beneficiaria = new EntidadBeneficiariaRepository().buscarPorUsuario(usuario.getId()).orElseThrow();
             assertEquals("Asociación", beneficiaria.getRazonSocial());
             assertEquals("Calle 123", beneficiaria.getDireccion());
+            assertEquals(-34.6037, beneficiaria.getLatitud());
+            assertEquals(-58.3816, beneficiaria.getLongitud());
             assertEquals(List.of("representante@example.org", "segunda@example.org"), beneficiaria.getCorreosRepresentantes());
             assertEquals(entidad.get("email"), beneficiaria.getMedioPredeterminado().getValor());
         }, entidad.get("email"));
@@ -187,6 +189,20 @@ class RegistroHttpTest {
             assertTrue(respuesta.body().contains("role=\"alert\""));
             assertFalse(respuesta.body().contains("clave-segura"));
             assertFalse(respuesta.body().contains("value=\"distinta\""));
+            assertCuentaAusente(datos.get("email"));
+        }
+    }
+
+    @Test
+    void noRegistraEntidadesSinCoordenadasValidas() throws Exception {
+        for (Map.Entry<String, String> invalido : List.of(
+                Map.entry("latitud", ""), Map.entry("longitud", ""), Map.entry("latitud", "abc"),
+                Map.entry("latitud", "91"), Map.entry("longitud", "-181"), Map.entry("latitud", "NaN"))) {
+            Map<String, String> datos = formulario("ENTIDAD");
+            datos.put(invalido.getKey(), invalido.getValue());
+            var respuesta = post("/usuarios", datos);
+            assertEquals(400, respuesta.statusCode(), invalido.toString());
+            assertTrue(respuesta.body().contains("role=\"alert\""));
             assertCuentaAusente(datos.get("email"));
         }
     }
@@ -232,7 +248,8 @@ class RegistroHttpTest {
                 Map.entry("nombre", "Ana"), Map.entry("apellido", "Pérez"), Map.entry("edad", "30"),
                 Map.entry("documento", "12345678"), Map.entry("tipoDoc", "DNI"), Map.entry("genero", "NO_BINARIO"),
                 Map.entry("medio", "EMAIL"), Map.entry("razonSocial", "Asociación"), Map.entry("tipoJuridica", "ONG"),
-                Map.entry("direccion", "Calle 123")));
+                Map.entry("direccion", "Calle 123"),
+                Map.entry("latitud", "-34.6037"), Map.entry("longitud", "-58,3816")));
     }
 
     @Test

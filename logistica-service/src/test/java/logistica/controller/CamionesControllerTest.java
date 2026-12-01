@@ -135,7 +135,7 @@ public class CamionesControllerTest implements SimplePersistenceTest {
   @Test
   void actualizarLocalizacionGuardaCoordenadasYVelocidad() {
     when(ctx.pathParam("patente")).thenReturn(camion.getPatente());
-    when(ctx.bodyAsClass(LocalizacionDTO.class)).thenReturn(new LocalizacionDTO(-34.60, -58.42, 47.5));
+    when(ctx.bodyAsClass(LocalizacionDTO.class)).thenReturn(new LocalizacionDTO(-34.60, -58.42, 47.5, null));
 
     controller.actualizarLocalizacion(ctx);
 
@@ -148,7 +148,7 @@ public class CamionesControllerTest implements SimplePersistenceTest {
   @Test
   void actualizarLocalizacionDevuelveBadRequestSiLaCoordenadaEsInvalida() {
     when(ctx.pathParam("patente")).thenReturn(camion.getPatente());
-    when(ctx.bodyAsClass(LocalizacionDTO.class)).thenReturn(new LocalizacionDTO(120, -58.42, 20));
+    when(ctx.bodyAsClass(LocalizacionDTO.class)).thenReturn(new LocalizacionDTO(120, -58.42, 20, null));
 
     controller.actualizarLocalizacion(ctx);
 
@@ -159,7 +159,7 @@ public class CamionesControllerTest implements SimplePersistenceTest {
   @Test
   void actualizarLocalizacionDevuelveBadRequestSiLaVelocidadEsNegativa() {
     when(ctx.pathParam("patente")).thenReturn(camion.getPatente());
-    when(ctx.bodyAsClass(LocalizacionDTO.class)).thenReturn(new LocalizacionDTO(-34.60, -58.42, -5));
+    when(ctx.bodyAsClass(LocalizacionDTO.class)).thenReturn(new LocalizacionDTO(-34.60, -58.42, -5, null));
 
     controller.actualizarLocalizacion(ctx);
 
@@ -171,7 +171,7 @@ public class CamionesControllerTest implements SimplePersistenceTest {
   @Test
   void actualizarLocalizacionDevuelveNotFoundSiElCamionNoExiste() {
     when(ctx.pathParam("patente")).thenReturn("ZZ999ZZ");
-    when(ctx.bodyAsClass(LocalizacionDTO.class)).thenReturn(new LocalizacionDTO(-34.60, -58.42, 20));
+    when(ctx.bodyAsClass(LocalizacionDTO.class)).thenReturn(new LocalizacionDTO(-34.60, -58.42, 20, null));
 
     controller.actualizarLocalizacion(ctx);
 

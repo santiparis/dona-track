@@ -15,7 +15,7 @@
 
     {{!-- Cada tarjeta es también un marcador del mapa (ver mapa.js) --}}
     {{#*inline "tarjeta"}}
-        <article class="card" data-marcador="entrega" data-lat="{{latitud}}" data-lng="{{longitud}}">
+        <article class="card"{{#if tieneUbicacion}} data-marcador="entrega" data-lat="{{latitud}}" data-lng="{{longitud}}"{{/if}}>
             {{#if foto}}<img class="foto" src="{{foto}}" alt="{{bien}} entregados a {{entidad}}">{{else}}<div class="ph foto">Foto</div>{{/if}}
             <h3>{{entidad}}</h3>
             <p class="muted">{{bien}} · {{cantidad}}</p>

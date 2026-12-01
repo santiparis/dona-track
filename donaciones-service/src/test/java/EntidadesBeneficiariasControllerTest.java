@@ -38,7 +38,7 @@ class EntidadesBeneficiariasControllerTest implements SimplePersistenceTest {
     @Test
     void postCreaLaEntidadBeneficiaria() {
         when(ctx.bodyAsClass(EntidadBeneficiariaDTO.class)).thenReturn(new EntidadBeneficiariaDTO(
-                "Escuela rural N°10", "Ruta 5 km 120", "1144445555", List.of("direccion@escuela10.edu.ar")));
+                "Escuela rural N°10", "Ruta 5 km 120", -34.4705, -59.489, "1144445555", List.of("direccion@escuela10.edu.ar")));
 
         controller.postEntidadBeneficiaria(ctx);
 
@@ -52,7 +52,7 @@ class EntidadesBeneficiariasControllerTest implements SimplePersistenceTest {
         EntidadBeneficiaria entidad = guardarEscuela();
         when(ctx.pathParam("id")).thenReturn(entidad.getId().toString());
         when(ctx.bodyAsClass(EntidadBeneficiariaDTO.class)).thenReturn(new EntidadBeneficiariaDTO(
-                "Escuela rural N°10", "Ruta 5 km 130", "1166667777", List.of("direccion@escuela10.edu.ar")));
+                "Escuela rural N°10", "Ruta 5 km 130", -34.4705, -59.489, "1166667777", List.of("direccion@escuela10.edu.ar")));
 
         controller.putEntidadBeneficiaria(ctx);
 
@@ -65,7 +65,7 @@ class EntidadesBeneficiariasControllerTest implements SimplePersistenceTest {
         EntidadBeneficiaria entidad = guardarEscuela();
         when(ctx.pathParam("id")).thenReturn(entidad.getId().toString());
         when(ctx.bodyAsClass(EntidadBeneficiariaPatchDTO.class))
-                .thenReturn(new EntidadBeneficiariaPatchDTO(null, null, "1166667777", null));
+                .thenReturn(new EntidadBeneficiariaPatchDTO(null, null, null, null, "1166667777", null));
 
         controller.patchEntidadBeneficiaria(ctx);
 
@@ -77,7 +77,7 @@ class EntidadesBeneficiariasControllerTest implements SimplePersistenceTest {
     void putDeUnaEntidadInexistenteDevuelveNotFound() {
         when(ctx.pathParam("id")).thenReturn("404");
         when(ctx.bodyAsClass(EntidadBeneficiariaDTO.class)).thenReturn(new EntidadBeneficiariaDTO(
-                "Escuela rural N°10", "Ruta 5 km 130", "1166667777", List.of()));
+                "Escuela rural N°10", "Ruta 5 km 130", -34.4705, -59.489, "1166667777", List.of()));
 
         controller.putEntidadBeneficiaria(ctx);
 
