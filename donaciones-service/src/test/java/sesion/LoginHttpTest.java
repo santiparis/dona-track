@@ -85,8 +85,8 @@ class LoginHttpTest {
 
     @Test
     void autenticaLosTresRolesYPersisteLaSesionPorCookie() throws Exception {
-        Map<Rol, String> destinos = Map.of(Rol.DONANTE, "/donante/donaciones",
-                Rol.ENTIDAD, "/entidad/necesidades", Rol.ADMINISTRADORA, "/admin/donaciones");
+        Map<Rol, String> destinos = Map.of(Rol.DONANTE, "/donante/panel",
+                Rol.ENTIDAD, "/entidad/panel", Rol.ADMINISTRADORA, "/admin/panel");
         for (Rol rol : Rol.values()) {
             clienteNuevo();
             var respuesta = post("usuario=" + rol.name() + "&password=clave-de-prueba");

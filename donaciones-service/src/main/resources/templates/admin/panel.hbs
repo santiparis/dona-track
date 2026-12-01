@@ -1,0 +1,92 @@
+{{#partial "contenido"}}
+    {{> panel/encabezado}}
+
+    <div class="dos-columnas">
+        <section class="card">
+            <h2>Para atender</h2>
+            {{#if pendientes}}
+                <ul class="lista-panel">
+                    {{#each pendientes}}
+                        <li class="titulo-con-chip">
+                            <a href="{{url}}">{{texto}}</a>
+                            <strong>{{valor}}</strong>
+                        </li>
+                    {{/each}}
+                </ul>
+            {{else}}
+                <p class="muted">No hay nada pendiente.</p>
+            {{/if}}
+            <div class="row">
+                <a class="btn chico" href="/admin/donaciones/nueva">Registrar donación</a>
+                <a class="btn2 chico" href="/admin/donantes/nuevo">Registrar donante</a>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Donaciones por estado</h2>
+            <ul class="lista-panel">
+                {{#each estados}}
+                    <li class="titulo-con-chip">
+                        <span class="chip {{clase}}">{{texto}}</span>
+                        <span>{{cantidad}}</span>
+                    </li>
+                {{/each}}
+                <li class="titulo-con-chip">
+                    <strong>Total</strong>
+                    <strong>{{totalDonaciones}}</strong>
+                </li>
+            </ul>
+        </section>
+
+        <section class="card">
+            <div class="titulo-con-chip">
+                <h2>Flota</h2>
+                <a href="/admin/camiones">Administrar</a>
+            </div>
+            {{#if errorFlota}}
+                <p class="aviso" role="status">{{errorFlota}}</p>
+            {{else if flota}}
+                <ul class="lista-panel">
+                    {{#each flota}}
+                        <li class="titulo-con-chip">
+                            <span class="chip {{clase}}">{{texto}}</span>
+                            <span>{{cantidad}}</span>
+                        </li>
+                    {{/each}}
+                    <li class="titulo-con-chip">
+                        <strong>Total de camiones</strong>
+                        <strong>{{totalCamiones}}</strong>
+                    </li>
+                </ul>
+            {{else}}
+                <p class="muted">Todavía no hay camiones cargados.</p>
+            {{/if}}
+            <div><a class="btn2 chico" href="/admin/seguimiento">Seguimiento de camiones</a></div>
+        </section>
+
+        <section class="card">
+            <h2>Donantes</h2>
+            <ul class="lista-panel">
+                <li class="titulo-con-chip"><span>Personas humanas</span><span>{{personasHumanas}}</span></li>
+                <li class="titulo-con-chip"><span>Personas jurídicas</span><span>{{personasJuridicas}}</span></li>
+            </ul>
+            <div><a class="btn2 chico" href="/admin/importacion">Importar CSV</a></div>
+        </section>
+
+        <section class="card">
+            <div class="titulo-con-chip">
+                <h2>Últimas donaciones</h2>
+                <a href="/admin/donaciones">Ver depósito</a>
+            </div>
+            {{#if donaciones}}
+                {{> panel/donaciones donaciones}}
+            {{else}}
+                <p class="muted">Todavía no hay donaciones registradas.</p>
+            {{/if}}
+        </section>
+
+        {{> panel/notificaciones}}
+    </div>
+{{/partial}}
+
+{{> layout}}

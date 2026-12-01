@@ -83,9 +83,9 @@ public final class SesionUsuario {
 
     public static String destino(Rol rol) {
         return switch (rol) {
-            case DONANTE -> "/donante/donaciones";
-            case ENTIDAD -> "/entidad/necesidades";
-            case ADMINISTRADORA -> "/admin/donaciones";
+            case DONANTE -> "/donante/panel";
+            case ENTIDAD -> "/entidad/panel";
+            case ADMINISTRADORA -> "/admin/panel";
         };
     }
 }

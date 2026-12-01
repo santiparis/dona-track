@@ -1,0 +1,57 @@
+{{!-- Mi panel de la persona donante, humana o jurídica --}}
+{{#partial "contenido"}}
+    {{> panel/encabezado}}
+
+    {{#if conProblemas}}
+        <p class="aviso" role="status">Tenés donaciones con inconvenientes ({{conProblemas}}): entregas fallidas o vencidas. <a href="/donante/donaciones">Revisalas en Mis donaciones</a>.</p>
+    {{/if}}
+
+    <div class="dos-columnas">
+        <section class="card">
+            <div class="titulo-con-chip">
+                <h2>Últimas donaciones</h2>
+                <a href="/donante/donaciones">Ver todas</a>
+            </div>
+            {{#if donaciones}}
+                {{> panel/donaciones donaciones}}
+            {{else}}
+                <p class="muted">Todavía no tenés donaciones registradas. La administración las carga cuando llegan al depósito.</p>
+            {{/if}}
+        </section>
+
+        <section class="card">
+            <div class="titulo-con-chip">
+                <h2>Qué se necesita hoy</h2>
+                <a href="/donante/entidades">Ver entidades</a>
+            </div>
+            {{#each necesidades}}
+                <div class="bloque-panel">
+                    <a href="/donante/entidades/{{idEntidad}}">{{entidad}}</a>
+                    {{> necesidad}}
+                </div>
+            {{else}}
+                <p class="muted">No hay necesidades pendientes.</p>
+            {{/each}}
+        </section>
+
+        <section class="card">
+            <h2>{{#if esJuridica}}Entidades que ayudó tu organización{{else}}Entidades que ayudaste{{/if}}</h2>
+            {{#if entidadesAyudadas}}
+                <ul class="lista-panel">
+                    {{#each entidadesAyudadas}}
+                        <li>
+                            <a href="{{url}}">{{nombre}}</a>
+                            <p class="muted">{{detalle}}</p>
+                        </li>
+                    {{/each}}
+                </ul>
+            {{else}}
+                <p class="muted">Acá vas a ver las entidades que reciban tus donaciones.</p>
+            {{/if}}
+        </section>
+
+        {{> panel/notificaciones}}
+    </div>
+{{/partial}}
+
+{{> layout}}

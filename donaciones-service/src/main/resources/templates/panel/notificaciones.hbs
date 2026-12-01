@@ -1,0 +1,19 @@
+{{!-- Las últimas notificaciones; la bandeja completa tiene su pantalla --}}
+<section class="card">
+    <div class="titulo-con-chip">
+        <h2>Últimas notificaciones</h2>
+        <a href="/{{rol}}/notificaciones">Ver todas</a>
+    </div>
+    {{#if notificaciones}}
+        <ul class="lista-panel">
+            {{#each notificaciones}}
+                <li>
+                    <p class="muted">{{fecha}}{{#unless leida}} · <strong>Sin leer</strong>{{/unless}}</p>
+                    <p class="resumen-notificacion">{{mensaje}}</p>
+                </li>
+            {{/each}}
+        </ul>
+    {{else}}
+        <p class="muted">No tenés notificaciones.</p>
+    {{/if}}
+</section>

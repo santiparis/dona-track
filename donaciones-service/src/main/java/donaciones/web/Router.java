@@ -6,6 +6,7 @@ import donaciones.controller.DonacionController;
 import donaciones.controller.DonanteController;
 import donaciones.controller.EntidadesBeneficiariasController;
 import donaciones.controller.NotificacionesController;
+import donaciones.controller.PanelController;
 import donaciones.controller.PublicoController;
 import donaciones.controller.SesionController;
 import io.javalin.Javalin;
@@ -22,11 +23,13 @@ public class Router {
   private final NotificacionesController notificacionesController;
   private final PublicoController publicoController;
   private final SesionController sesionController;
+  private final PanelController panelController;
 
   public Router(DonacionController donacionController, DonanteController donanteController,
                 EntidadesBeneficiariasController entidadesController, AsignacionesController asignacionesController,
                 CamionesController camionesController, NotificacionesController notificacionesController,
-                PublicoController publicoController, SesionController sesionController) {
+                PublicoController publicoController, SesionController sesionController,
+                PanelController panelController) {
     this.donacionController = donacionController;
     this.donanteController = donanteController;
     this.entidadesController = entidadesController;
@@ -35,6 +38,7 @@ public class Router {
     this.notificacionesController = notificacionesController;
     this.publicoController = publicoController;
     this.sesionController = sesionController;
+    this.panelController = panelController;
   }
 
   public void configure(Javalin app) {
@@ -68,6 +72,7 @@ public class Router {
     app.get("/usuarios/nuevo", ctx -> ctx.render("sesion/registro", sesionController.registro(ctx)));
     app.post("/usuarios", sesionController::registrar);
 
+    app.get("/donante/panel", ctx -> ctx.render("donante/panel", panelController.panelDonante(ctx)));
     app.get("/donante/mis-datos", ctx -> ctx.render("donante/mis-datos", donanteController.misDatos(ctx)));
     app.post("/donante/mis-datos", donanteController::actualizarMisDatos);
     app.get("/donante/donaciones", ctx -> ctx.render("donante/donaciones", donacionController.misDonaciones(ctx)));
@@ -80,6 +85,7 @@ public class Router {
     app.post("/donante/notificaciones/leidas", notificacionesController::marcarTodasLeidasDonante);
     app.post("/donante/notificaciones/{id}/leida", notificacionesController::marcarLeidaDonante);
 
+    app.get("/entidad/panel", ctx -> ctx.render("entidad/panel", panelController.panelEntidad(ctx)));
     app.get("/entidad/mis-datos", ctx -> ctx.render("entidad/mis-datos", entidadesController.misDatos(ctx)));
     app.post("/entidad/mis-datos", entidadesController::actualizarMisDatos);
     app.get("/entidad/necesidades", ctx -> ctx.render("entidad/necesidades", entidadesController.necesidades(ctx)));
@@ -99,6 +105,7 @@ public class Router {
     app.post("/entidad/notificaciones/leidas", notificacionesController::marcarTodasLeidasEntidad);
     app.post("/entidad/notificaciones/{id}/leida", notificacionesController::marcarLeidaEntidad);
 
+    app.get("/admin/panel", ctx -> ctx.render("admin/panel", panelController.panelAdmin(ctx)));
     app.get("/admin/donantes", ctx -> ctx.render("admin/donantes", donanteController.donantes(ctx)));
     app.get("/admin/donantes/nuevo", ctx -> ctx.render("admin/donante-nuevo", donanteController.donanteNuevo(ctx)));
     app.get("/admin/donantes/{id}", ctx -> ctx.render("admin/donante", donanteController.donante(ctx)));

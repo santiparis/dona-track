@@ -166,5 +166,16 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
     .notificacion form { flex-basis: 100%; padding-left: 26px; box-sizing: border-box; }
 }
 
-/* "Mi panel" arriba del menú lateral, como el botón del header: más grande que los títulos de cada grupo */
-.menu-lateral .menu-titulo { margin: 6px 10px 2px; font-size: 17px; letter-spacing: normal; text-transform: none; }
+/* Mi panel: los números destacados llevan a su pantalla */
+.indicador { justify-content: space-between; background: var(--color-superficie); color: var(--color-texto); text-decoration: none; }
+.indicador:hover { border-color: var(--color-principal-borde); color: var(--color-texto); }
+.indicador .muted { font-size: 14px; }
+
+/* Listas cortas dentro de las tarjetas del panel, separadas por líneas */
+.lista-panel { list-style: none; margin: 0; padding: 0; }
+.lista-panel li { padding: 10px 0; border-top: 1px solid var(--color-neutro); }
+.lista-panel .muted { font-size: 14px; }
+.bloque-panel { display: flex; flex-direction: column; gap: 4px; }
+
+/* En el panel cada notificación se recorta a tres renglones */
+.resumen-notificacion { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 14px; }

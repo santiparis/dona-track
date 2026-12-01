@@ -1,0 +1,14 @@
+{{!-- Saludo y números destacados con los que arranca cada panel. Cada número lleva a su pantalla --}}
+<div class="encabezado">
+    <h1>{{titulo}}</h1>
+    <p class="muted">{{#if nombre}}Hola, {{nombre}}. {{/if}}{{subtitulo}}</p>
+</div>
+
+<div class="estadisticas">
+    {{#each indicadores}}
+        <a class="estadistica indicador" href="{{url}}">
+            <span class="muted">{{texto}}</span>
+            <strong>{{valor}}</strong>
+        </a>
+    {{/each}}
+</div>

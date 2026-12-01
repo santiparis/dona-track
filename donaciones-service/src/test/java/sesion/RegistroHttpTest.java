@@ -12,6 +12,7 @@ import donaciones.domain.notificacion.Notificacion;
 import donaciones.domain.notificacion.ContactoPorEmail;
 import donaciones.grpc.LogisticaGrpcClient;
 import donaciones.storage.FotosRecepcion;
+import logistica.grpc.DatosCamion;
 import logistica.grpc.ReportarEntregaResponse;
 import donaciones.repository.DonacionRepository;
 import donaciones.repository.EntidadBeneficiariaRepository;
@@ -88,7 +89,10 @@ class RegistroHttpTest {
                 new EntidadesBeneficiariasController(new EntidadBeneficiariaRepository()),
                 org.mockito.Mockito.mock(donaciones.controller.AsignacionesController.class),
                 new donaciones.controller.CamionesController(null, new DonacionRepository(), null),
-                new NotificacionesController(new NotificacionRepository()), new PublicoController(), controller).configure(app);
+                new NotificacionesController(new NotificacionRepository()), new PublicoController(), controller,
+                new donaciones.controller.PanelController(new DonacionRepository(), new RepositorioPersonas(),
+                        new EntidadBeneficiariaRepository(), new donaciones.repository.SugerenciaAsignacionRepository(),
+                        new NotificacionRepository(), new PersonasAdministradorasRepository(), logistica)).configure(app);
         app.start(0);
     }
 
@@ -142,7 +146,7 @@ class RegistroHttpTest {
         }, datos.get("email"));
         var ingreso = post("/login", Map.of("usuario", "  " + datos.get("email") + "  ", "password", "clave-segura"));
         assertEquals(303, ingreso.statusCode());
-        assertEquals("/donante/donaciones", ingreso.headers().firstValue("location").orElseThrow());
+        assertEquals("/donante/panel", ingreso.headers().firstValue("location").orElseThrow());
     }
 
     @Test
@@ -171,7 +175,7 @@ class RegistroHttpTest {
             assertEquals(entidad.get("email"), beneficiaria.getMedioPredeterminado().getValor());
         }, entidad.get("email"));
         var ingreso = post("/login", Map.of("usuario", entidad.get("email"), "password", "clave-segura"));
-        assertEquals("/entidad/necesidades", ingreso.headers().firstValue("location").orElseThrow());
+        assertEquals("/entidad/panel", ingreso.headers().firstValue("location").orElseThrow());
     }
 
     @Test
@@ -315,6 +319,30 @@ class RegistroHttpTest {
     }
 
     @Test
+    void elPanelDeAdministracionSeMuestraAunqueLogisticaNoResponda() throws Exception {
+        String email = UUID.randomUUID() + "@admin.example.org";
+        var contacto = new ContactoPorEmail(email);
+        usuarios.withTransaction(() -> new PersonasAdministradorasRepository().guardar(
+                new PersonaAdministradora("Admin del panel", List.of(contacto), contacto,
+                        new Usuario(email, "clave-segura", Rol.ADMINISTRADORA))));
+        usuarios.perThreadEntityManagerAccess().dispose();
+        assertEquals(303, post("/login", Map.of("usuario", email, "password", "clave-segura")).statusCode());
+
+        org.mockito.Mockito.doReturn(List.of(DatosCamion.newBuilder()
+                .setEstado("DISPONIBLE").setEstadoTexto("Disponible").build())).when(logistica).obtenerCamiones();
+        var panel = get("/admin/panel");
+        assertEquals(200, panel.statusCode());
+        assertTrue(panel.body().contains("Hola, Admin del panel."));
+        assertTrue(panel.body().contains("Total de camiones"));
+
+        org.mockito.Mockito.doThrow(io.grpc.Status.UNAVAILABLE.asRuntimeException()).when(logistica).obtenerCamiones();
+        var sinFlota = get("/admin/panel");
+        assertEquals(200, sinFlota.statusCode());
+        assertTrue(sinFlota.body().contains("No se pudo consultar la flota"));
+        org.mockito.Mockito.reset(logistica);
+    }
+
+    @Test
     void conservaCamposYEscapaHtmlAlMostrarUnError() throws Exception {
         Map<String, String> datos = formulario("HUMANA");
         datos.put("nombre", "<script>alert(1)</script>");
@@ -396,6 +424,7 @@ class RegistroHttpTest {
             String ajeno = "Donante de prueba " + otro;
             clienteNuevo();
             assertEquals(303, post("/login", Map.of("usuario", emails[i], "password", "clave-segura")).statusCode());
+            verificarVista("/donante/panel", "Aviso donante " + i, "Aviso donante " + otro);
             verificarVista("/donante/donaciones?historial=" + ids[i], "Historial privado " + i, "Historial privado " + otro);
             verificarVista("/donante/donaciones?historial=" + ids[otro], i == 0 ? "Fideos" : "Arroz", "Historial privado " + otro);
             verificarVista("/donante/notificaciones", "Aviso donante " + i, "Aviso entidad " + i);
@@ -403,6 +432,7 @@ class RegistroHttpTest {
 
             clienteNuevo();
             assertEquals(303, post("/login", Map.of("usuario", emails[i + 2], "password", "clave-segura")).statusCode());
+            verificarVista("/entidad/panel", propio, ajeno);
             verificarVista("/entidad/donaciones", propio, ajeno);
             verificarVista("/entidad/necesidades", "Necesidad privada " + i, "Necesidad privada " + otro);
             verificarVista("/entidad/notificaciones", "Aviso entidad " + i, "Aviso entidad " + otro);

@@ -1,0 +1,51 @@
+{{#partial "contenido"}}
+    {{> panel/encabezado}}
+
+    {{#if sinUbicacion}}
+        <p class="aviso" role="status">Tu entidad no tiene coordenadas, así que no aparece en los mapas. <a href="/entidad/mis-datos">Cargalas en Mis datos</a>.</p>
+    {{/if}}
+
+    <div class="dos-columnas">
+        <section class="card">
+            <div class="titulo-con-chip">
+                <h2>En camino</h2>
+                <a href="/entidad/seguimiento">Ver seguimiento</a>
+            </div>
+            {{#if enCamino}}
+                <p class="hint">Tocá una donación para confirmar que la recibiste.</p>
+                {{> panel/donaciones enCamino}}
+            {{else}}
+                <p class="muted">No hay entregas en camino en este momento.</p>
+            {{/if}}
+        </section>
+
+        <section class="card">
+            <div class="titulo-con-chip">
+                <h2>Necesidades sin cubrir</h2>
+                <a href="/entidad/necesidades">Ver todas</a>
+            </div>
+            {{#each necesidades}}
+                {{> necesidad}}
+            {{else}}
+                <p class="muted">No tenés necesidades pendientes.</p>
+            {{/each}}
+            <div><a class="btn2 chico" href="/entidad/necesidades/nueva">Registrar necesidad</a></div>
+        </section>
+
+        <section class="card">
+            <div class="titulo-con-chip">
+                <h2>Últimas donaciones asignadas</h2>
+                <a href="/entidad/donaciones">Ver todas</a>
+            </div>
+            {{#if donaciones}}
+                {{> panel/donaciones donaciones}}
+            {{else}}
+                <p class="muted">Todavía no te asignaron donaciones.</p>
+            {{/if}}
+        </section>
+
+        {{> panel/notificaciones}}
+    </div>
+{{/partial}}
+
+{{> layout}}

@@ -1,0 +1,12 @@
+{{!-- Filas de donaciones de un panel: recibe la lista como contexto. Con "url" el título es un link --}}
+<ul class="lista-panel">
+    {{#each this}}
+        <li class="titulo-con-chip">
+            <div>
+                {{#if url}}<a href="{{url}}">{{titulo}}</a>{{else}}<span>{{titulo}}</span>{{/if}}
+                <p class="muted">{{detalle}}</p>
+            </div>
+            <span class="chip {{estado}}">{{estadoTexto}}</span>
+        </li>
+    {{/each}}
+</ul>

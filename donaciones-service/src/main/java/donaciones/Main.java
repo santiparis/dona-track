@@ -71,6 +71,9 @@ public class Main {
     PublicoController publicoController = new PublicoController();
     SesionController sesionController = new SesionController(new UsuarioRepository());
 
+    PanelController panelController = new PanelController(donacionesRepository, personasRepository, entidadRepo,
+        sugerenciasRepository, notificacionRepository, administradorasRepo, logisticaGrpcClient);
+
     // Servidor gRPC propio de donaciones-service (puerto 9091)
     try {
       Server gRpcServer = ServerBuilder.forPort(9091)
@@ -102,6 +105,6 @@ public class Main {
         .start(8081);
 
     new Router(controller, donanteController, entidadesController, asignacionesController, camionesController,
-        notificacionesController, publicoController, sesionController).configure(app);
+        notificacionesController, publicoController, sesionController, panelController).configure(app);
   }
 }

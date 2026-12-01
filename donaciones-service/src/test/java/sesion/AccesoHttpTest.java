@@ -35,8 +35,8 @@ class AccesoHttpTest {
     private static final CamionesController camiones = mock(CamionesController.class);
     private static final NotificacionesController notificaciones = mock(NotificacionesController.class);
     private static final Map<Rol, String> inicios = Map.of(
-            Rol.DONANTE, "/donante/donaciones", Rol.ENTIDAD, "/entidad/necesidades",
-            Rol.ADMINISTRADORA, "/admin/donaciones");
+            Rol.DONANTE, "/donante/panel", Rol.ENTIDAD, "/entidad/panel",
+            Rol.ADMINISTRADORA, "/admin/panel");
     private HttpClient cliente;
     private CookieManager cookies;
 
@@ -64,7 +64,8 @@ class AccesoHttpTest {
         app.before(ctx -> transaccion.abrir());
         app.after(ctx -> transaccion.cerrar(ctx.statusCode()));
         new Router(donaciones, donantes, entidades, asignaciones, camiones, notificaciones,
-                new PublicoController(), new SesionController(new UsuarioRepository())).configure(app);
+                new PublicoController(), new SesionController(new UsuarioRepository()),
+                mock(PanelController.class)).configure(app);
         app.start(0);
     }
 
@@ -185,7 +186,7 @@ class AccesoHttpTest {
             assertTrue(respuesta.body().contains("<summary>donante<"));
             assertFalse(respuesta.body().contains("Usuario de ejemplo"));
             assertTrue(respuesta.body().contains("action=\"/logout\" method=\"post\""));
-            assertTrue(respuesta.body().contains("href=\"/donante/donaciones\""));
+            assertTrue(respuesta.body().contains("href=\"/donante/panel\""));
             assertTrue(respuesta.body().contains(">Mi panel</a>"));
             assertEquals("no-store", respuesta.headers().firstValue("Cache-Control").orElseThrow());
         }
@@ -236,7 +237,7 @@ class AccesoHttpTest {
                 .setParameter("rol", Rol.ENTIDAD).setParameter("nombre", "cuenta-modificada").executeUpdate());
         assertEquals(403, get("/donante/donaciones").statusCode());
         assertEquals(200, get("/entidad/necesidades").statusCode());
-        assertRedirect(get("/login"), "/entidad/necesidades");
+        assertRedirect(get("/login"), "/entidad/panel");
         enTransaccion(repo -> repo.entityManager().createQuery(
                 "delete from Usuario u where u.nombreUsuario = :nombre")
                 .setParameter("nombre", "cuenta-modificada").executeUpdate());
