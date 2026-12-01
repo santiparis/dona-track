@@ -1,7 +1,7 @@
 {{#partial "contenido"}}
     <div class="encabezado">
         <h1>Entidades beneficiarias</h1>
-        <p class="muted">{{subtitulo}}</p>
+        <p class="muted">Conocé a las organizaciones registradas y qué necesitan hoy.</p>
     </div>
 
     <form class="buscador" action="/donante/entidades" method="get">
@@ -24,7 +24,7 @@
                 {{!-- Toda la tarjeta lleva al detalle: el link del nombre la cubre entera (ver .card-enlace) --}}
                 <article class="card card-clickeable">
                     <h2><a class="card-enlace" href="/donante/entidades/{{id}}">{{nombre}}</a></h2>
-                    <p class="muted">{{direccion}}{{#if telefono}} · {{telefono}}{{/if}}</p>
+                    <p class="muted">{{direccion}} · {{telefono}}</p>
                     {{!-- Hasta 2 necesidades; si tiene más, se avisa y el detalle las muestra todas --}}
                     {{#each necesidades}}{{#if (lt @index 2)}}{{> necesidad}}{{/if}}{{/each}}
                     {{#if necesidades.[2]}}
